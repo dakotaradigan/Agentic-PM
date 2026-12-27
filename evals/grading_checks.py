@@ -190,6 +190,22 @@ def grades_stay_known(tmp):
     return held == ["made up"]
 
 
+def status_shows_the_evals(tmp):
+    """The table of /start and /status says in a few words where the evals are, up to the score of the build."""
+    feature, words = tiny(tmp), []
+    look = lambda: words.append(check_handoffs.feature_stage(feature)["evals"])  # noqa: E731
+    look()
+    tool("try", feature, situations(tmp, "a"))
+    look()
+    tool("mark", feature, marks(tmp, ("P-1", "O-1", "pass", ""), ("P-1", "O-2", "fail", "too small")), "--by", "Jana")
+    look()
+    (feature / "product-slice.md").write_text("# Product Slice: x\n\n## Evals\n\n- Good means: x\n- Target: 90%\n")
+    look()
+    tool("add", feature, write(tmp / "cases.csv", ["about", "from", "input", "check", "expected", "must pass"], [("a", "made up", n, "is", n, "") for n in range(6)]))
+    look()
+    return words == ["None yet", "2 results wait for a grade", "Graded: O-1 1 of 1, O-2 0 of 1", "No cases yet", "6 cases, target 90%. Not run yet"]
+
+
 CHECKS = [
     ("the sample: two prototypes, eight situations, and the grades of one person", sample_is_graded),
     ("each prototype runs on each situation", runs_what_can_run),
@@ -197,6 +213,7 @@ CHECKS = [
     ("the page saves each grade at once, and shows nothing else", page_saves_at_once),
     ("grades from the chat or from another computer", grades_from_a_file),
     ("a graded situation is never a held-back case", grades_stay_known),
+    ("the status table says where the evals are", status_shows_the_evals),
 ]
 
 

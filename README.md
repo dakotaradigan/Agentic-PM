@@ -11,9 +11,11 @@ Time runs down the page. Each step hands a file to the next one.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="diagrams/images/workflow-over-time-dark.svg">
-    <img src="diagrams/images/workflow-over-time-light.svg" width="560" alt="One feature over time. Research, Roadmap and Prototype run in the Product Lead lane. You grade what the prototypes make, which says what good looks like. Spec &amp; design runs in the Architect lane, and writes the Product Slice and the eval pack. The Product Lead decides Gate A. After GO, Development and QA run in the Engineer lane, and the build gets eval scores. The Product Lead decides Gate B. After HAND-OFF, engineers push the branch, review it and go live. Analytics says if the KPIs moved. Then the feature is done, or the next cycle starts at Research.">
+    <img src="diagrams/images/workflow-over-time-light.svg" width="560" alt="One feature over time. Research, Roadmap and Prototype run in the Product Lead lane. Roadmap writes part 1 of the spec, the goal. You grade what the prototypes make: your grades say what good looks like, and are the first evals. Spec &amp; design runs in the Architect lane, and writes part 2 of the spec, the plan, and the eval pack. The Product Lead decides Gate A. After GO, Development and QA run in the Engineer lane. The build gets an eval score, and READY needs the evals at their target. The Product Lead decides Gate B. After HAND-OFF, engineers push the branch, review it and go live. Analytics says if the KPIs moved. Then the feature is done, or the next cycle starts at Research.">
   </picture>
 </p>
+
+The spec comes in two parts, around the prototype. **Part 1 is the goal:** the KPIs, and what must not get worse. It comes first, so that the prototype has something to aim at. **Part 2 is the plan:** stories, design and the eval pack. It comes after you grade, because then you know what good looks like. Gate A approves both.
 
 ## Evals from the first prototype on
 
@@ -22,7 +24,9 @@ You cannot improve what you cannot measure. So the evals start before the spec, 
 1. **Prototype.** An agent builds a quick version of each option and runs it on real situations from your research.
 2. **You grade.** Try the prototypes on a page on your computer, or in the chat. Say pass or fail, and why. Add your own examples.
 3. **Eval pack.** Your grades say what good looks like and become the first cases. An agent adds more, up to 50.
-4. **Climb.** The build gets better in rounds. A change stays only if the score goes up.
+4. **Climb.** The build gets better in rounds. A change stays only if the score goes up. Below the target, it does not reach your engineers.
+
+The pink labels in the pictures show each place where evals count. `/agentic-pm:status` shows the score of each feature.
 
 [How it works, with an example](plugins/agentic-pm/README.md#evals-you-say-what-good-looks-like).
 
@@ -78,7 +82,7 @@ Each step has one command. The command starts an agent, and the agent loads the 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="diagrams/images/steps-and-skills-dark.svg">
-    <img src="diagrams/images/steps-and-skills-light.svg" width="560" alt="The seven steps in order, with the command, the skills and the output of each. 1 Research writes the Evidence Pack. 2 Roadmap writes the Outcome Contract. 3 Prototype writes the Option Assessment and the results on real situations. Then you grade the results: pass or fail, and why. 4 Spec &amp; design writes the Product Slice and the eval pack. Then Gate A. 5 Development writes code and tests on a local branch, and climbs on the evals in rounds. 6 QA does the production checks, and writes the delivery evidence and the score. Then Gate B, and the handoff to engineers. 7 Analytics says if the KPIs moved, in the metrics baseline.">
+    <img src="diagrams/images/steps-and-skills-light.svg" width="560" alt="The seven steps in order, with the command, the skills and the output of each. 1 Research writes the Evidence Pack. 2 Roadmap writes the Outcome Contract, part 1 of the spec. 3 Prototype writes the Option Assessment, and tries 6 to 10 real situations. Then you grade the results: your grades are the first evals. 4 Spec &amp; design writes the Product Slice, part 2 of the spec, and 20 to 50 evals with a target. Then Gate A. 5 Development writes code and tests on a local branch, in rounds: a change stays if the eval score goes up. 6 QA does the production checks, and writes the delivery evidence and the score. Then Gate B, and the handoff to engineers. 7 Analytics says if the KPIs moved, in the metrics baseline.">
   </picture>
 </p>
 

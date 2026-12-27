@@ -729,7 +729,7 @@ def feature_stage(feature_dir):
     last, decision, text = None, None, ""
     if (feature_dir / "gate-b-review.md").exists():  # the last file of version 2
         return {"feature": feature_dir.name, "last_file": "gate-b-review", "decision": None,
-                "stage": "closed", "closed": True, "who": "Product Lead", "next_step": "Finished with Agentic-PM 2"}
+                "stage": "closed", "closed": True, "who": "Product Lead", "next_step": "Finished with Agentic-PM 2", "evals": "None"}
     for name in CHAIN:
         path = feature_dir / f"{name}.md"
         if path.exists():
@@ -756,7 +756,7 @@ def feature_stage(feature_dir):
     if decision in ("PIVOT", "MERGED") and (feature_dir.parent / nxt).is_dir():
         closed, stage, step = True, "closed", f"Continued in {nxt}"
     return {"feature": feature_dir.name, "last_file": last, "decision": decision,
-            "stage": stage, "closed": closed, "who": who, "next_step": step}
+            "stage": stage, "closed": closed, "who": who, "next_step": step, "evals": eval_pack.in_words(feature_dir)}
 
 
 def stages(features_dir):

@@ -27,14 +27,14 @@ flowchart LR
     end
 
     R -- "Evidence Pack" --> RM
-    RM -- "Outcome Contract" --> P
+    RM -- "Outcome Contract<br/>(spec part 1: goal)" --> P
     P -- "Results on real situations" --> YOU{{"You grade<br/>pass or fail, and why"}}
-    YOU -- "Option Assessment,<br/>what good looks like" --> S
+    YOU -- "Option Assessment,<br/>EVALS: the first ones" --> S
     SP(["Ready spec or small change"]) -. "short path" .-> S
-    S -- "Product Slice, eval pack" --> GA{{"Gate A<br/>Product Lead says go"}}
+    S -- "Product Slice (spec part 2: plan)<br/>EVALS: cases and target" --> GA{{"Gate A<br/>Product Lead says go"}}
     GA -- "GO" --> D
-    D -- "Local branch, tests, eval scores" --> Q
-    Q -- "Delivery evidence" --> GB{{"Gate B<br/>Do engineers get it?<br/>Product Lead decides"}}
+    D -- "Local branch, tests<br/>EVALS: score" --> Q
+    Q -- "Delivery evidence<br/>EVALS: at target" --> GB{{"Gate B<br/>Do engineers get it?<br/>Product Lead decides"}}
     GB -- "HAND-OFF" --> ENG
     GB -- "ANOTHER-ROUND" --> D
     ENG -- "New metrics" --> A

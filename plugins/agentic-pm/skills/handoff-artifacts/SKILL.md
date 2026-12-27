@@ -14,9 +14,9 @@ Agents never pass work in chat. Each agent reads one handoff file and writes the
 |---|------|-----------|------|---------|
 | 0 | `metrics-baseline.md` (optional for a first cycle) | analytics-agent | Product Lead | research-agent |
 | 1 | `evidence-pack.md` | research-agent | Product Lead | roadmap-agent |
-| 2 | `outcome-contract.md` | roadmap-agent | Product Lead | prototype-agent, qa-agent, analytics-agent (next cycle) |
+| 2 | `outcome-contract.md` (spec part 1: goal) | roadmap-agent | Product Lead | prototype-agent, qa-agent, analytics-agent (next cycle) |
 | 3 | `option-assessment.md` | prototype-agent, then a person grades ("What good looks like") | Product Lead | spec-design-agent |
-| 4 | `product-slice.md` | spec-design-agent | Architect | Gate A, development-agent, qa-agent |
+| 4 | `product-slice.md` (spec part 2: plan) | spec-design-agent | Architect | Gate A, development-agent, qa-agent |
 | 5 | `gate-a-decision.md` | human (Product Lead) | Product Lead | development-agent |
 | 6 | `delivery-evidence.md` | development-agent (Verdict PENDING), then qa-agent (READY or HOLD) | Engineer | Gate B |
 | 7 | `gate-b-decision.md` | human (Product Lead) | Product Lead | `/agentic-pm:handoff`, or development-agent (next round), or research-agent (next cycle) |

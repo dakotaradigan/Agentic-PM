@@ -19,14 +19,14 @@ THEMES = {
         "lead": "#0969da", "lead-tint": "#eef5fe",
         "arch": "#8250df", "arch-tint": "#f6f0fe",
         "eng": "#0f766e", "eng-tint": "#e8f6f3",
-        "person": "#ffd070", "person-ink": "#1f2328",
+        "person": "#ffd070", "person-ink": "#1f2328", "eval": "#bf3989",
     },
     "dark": {
         "bg": "#0d1117", "ink": "#f0f6fc", "muted": "#9198a1", "line": "#7d8590", "rule": "#3d444d",
         "lead": "#1a62d6", "lead-tint": "#111d30",
         "arch": "#7d4fd9", "arch-tint": "#1c1730",
         "eng": "#107a72", "eng-tint": "#0d2222",
-        "person": "#f0b849", "person-ink": "#1f2328",
+        "person": "#f0b849", "person-ink": "#1f2328", "eval": "#b03a82",
     },
 }
 
@@ -73,6 +73,13 @@ class Picture:
             f' stroke-width="6" stroke-linejoin="round"/>'
         )
 
+    def eval_tag(self, x, middle, words="Evals"):
+        """A pink label. It marks each place where the evals are written, used or shown. Returns its width."""
+        w = round(text_width(words, 20) + 22)
+        self.rect(x, middle - 14, w, 28, fill="eval", r=14)
+        self.text(x + w / 2, middle + 7, words, 20, "#ffffff", 600, "middle")
+        return w
+
     def save(self, name):
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {self.height}" width="{W}" height="{self.height}"'
@@ -95,25 +102,25 @@ def text_width(words, size):
 # key, name, x, width
 LANES = [("lead", "Product Lead", 68, 226), ("arch", "Architect", 300, 188), ("eng", "Engineer", 494, 186)]
 
-# lane, kind, name (a list makes two lines), label on the arrow to the next box (same)
+# lane, kind, name (a list makes two lines), label on the arrow to the next box (same), eval tag below that label
 FLOW = [
-    ("lead", "agent", ["Research"], ["Evidence Pack"]),
-    ("lead", "agent", ["Roadmap"], ["Outcome Contract"]),
-    ("lead", "agent", ["Prototype"], ["Results"]),
-    ("lead", "person", ["You grade"], ["What good", "looks like"]),
-    ("arch", "agent", ["Spec & design"], ["Product Slice", "and eval pack"]),
-    ("lead", "person", ["Gate A"], ["GO"]),
-    ("eng", "agent", ["Development"], ["Eval scores"]),
-    ("eng", "agent", ["QA"], ["READY"]),
-    ("lead", "person", ["Gate B"], ["HAND-OFF"]),
-    ("eng", "person", ["Push, review", "and go live"], ["New metrics"]),
-    ("lead", "agent", ["Analytics"], []),
+    ("lead", "agent", ["Research"], ["Evidence Pack"], None),
+    ("lead", "agent", ["Roadmap"], ["Spec part 1: goal"], None),
+    ("lead", "agent", ["Prototype"], ["Real results"], None),
+    ("lead", "person", ["You grade"], ["What good", "looks like"], "First evals"),
+    ("arch", "agent", ["Spec & design"], ["Spec part 2: plan"], "Eval pack"),
+    ("lead", "person", ["Gate A"], ["GO"], None),
+    ("eng", "agent", ["Development"], [], "Eval score"),
+    ("eng", "agent", ["QA"], ["READY"], "Evals at target"),
+    ("lead", "person", ["Gate B"], ["HAND-OFF"], None),
+    ("eng", "person", ["Push, review", "and go live"], ["New metrics"], None),
+    ("lead", "agent", ["Analytics"], [], None),
 ]
 
 
 def timeline(theme):
-    box_h, pitch, top = 64, 116, 96
-    height = top + pitch * len(FLOW) + 66
+    box_h, pitch, top = 64, 126, 96
+    height = top + pitch * len(FLOW) + 98
     p = Picture(theme, height, "One feature over time: seven agents, three lanes, and the points where a person decides")
     lanes = {key: (x, w) for key, _, x, w in LANES}
     lane_bottom = top + pitch * len(FLOW) - 26
@@ -134,8 +141,14 @@ def timeline(theme):
         for n, line in enumerate(words):
             p.text(x, round(first + n * size * 1.16, 1), line, size, fill, weight, anchor)
 
+    def label_at(x, middle, words, tag):
+        """The name of what goes to the next box, and below it the eval tag."""
+        lines(x, middle - (17 if tag and words else 0), words, 20)
+        if tag:
+            p.eval_tag(x - 2, middle + (len(words) * 11.6 + 5 if words else 0), tag)
+
     step = 0
-    for i, (lane, kind, name, label) in enumerate(FLOW):
+    for i, (lane, kind, name, label, tag) in enumerate(FLOW):
         x, y, w = box(i)
         middle = y + box_h / 2
         if kind == "agent":
@@ -147,16 +160,16 @@ def timeline(theme):
         else:
             p.person_box(x + 2, y + 2, w - 4, box_h - 4)
             lines(x + w / 2, middle, name, 22, "person-ink", 700, "middle")
-        if not label:
+        if i == len(FLOW) - 1:
             continue
         nx, ny, nw = box(i + 1)
         drop = nx + 24  # Every arrow lands here, with its label on the right, inside the lane.
         if FLOW[i + 1][0] == lane:
             p.arrow([(drop, y + box_h + 4), (drop, ny - 5)])
-            lines(drop + 12, (y + box_h + ny) / 2 - 2, label, 20)
+            label_at(drop + 12, (y + box_h + ny) / 2 - 2, label, tag)
         else:
             p.arrow([(x + w + 3 if nx > x else x - 3, middle), (drop, middle), (drop, ny - 5)])
-            lines(drop + 12, (middle + ny) / 2, label, 20)
+            label_at(drop + 12, (middle + ny) / 2, label, tag)
 
     # Analytics loops back to Research around the right edge.
     x, y, w = box(len(FLOW) - 1)
@@ -166,38 +179,47 @@ def timeline(theme):
     p.text(note, first - 14, "The next cycle starts here", 22)
     p.text(note, y + box_h / 2 - 14, "Metrics baseline", 21)
 
-    key_y = height - 54
+    key_y = height - 92
     p.rect(68, key_y, 40, 28, fill="muted", r=7)
     p.text(120, key_y + 22, "An agent does the work", 22)
     p.person_box(414, key_y + 2, 42, 24)
     p.text(470, key_y + 22, "A person decides", 22)
+    w = p.eval_tag(68, key_y + 58)
+    p.text(68 + w + 12, key_y + 66, "Your grades grow into a score for the build", 22)
     p.save(f"workflow-over-time-{theme}.svg")
 
 
 # --- Picture 2: steps and skills ---------------------------------------------------
 
-# lane, name, command, what happens, skills always loaded, skills loaded when needed, output
+# lane, name, command, what happens, skills always loaded, skills loaded when needed, output, what the evals do in this step
 STEPS = [
     ("lead", "Research", "research", "Reads your inputs and finds the evidence.",
-     ["research-synthesis"], ["competitor-research", "win-loss-analysis", "codebase-discovery", "user-research"], "Evidence Pack"),
+     ["research-synthesis"], ["competitor-research", "win-loss-analysis", "codebase-discovery", "user-research"], "Evidence Pack", None),
     ("lead", "Roadmap", "roadmap", "Proposes KPIs and scores the backlog.",
-     ["prioritization-scoring"], ["market-sizing"], "Outcome Contract"),
+     ["prioritization-scoring"], ["market-sizing"], "Outcome Contract (spec part 1: goal)", None),
     ("lead", "Prototype", "prototype", "Tries 2 to 4 options on real situations.",
-     ["design-decisions", "prioritization-scoring", "user-research", "eval-pack"], [], "Option Assessment and results"),
-    ("person", "You grade", "", "Pass or fail, and why. This starts the evals.", [], [], "What good looks like"),
+     ["design-decisions", "prioritization-scoring", "user-research", "eval-pack"], [], "Option Assessment",
+     "6 to 10 real situations to try"),
+    ("person", "You grade", "", "Pass or fail, and why.", [], [], "What good looks like",
+     "your grades are the first evals"),
     ("arch", "Spec & design", "spec", "Writes stories, design and quality targets.",
      ["requirements-generator", "nfr-definition", "design-decisions"],
      ["canonical-data", "api-contracts", "event-integration", "migration-path", "operating-model", "codebase-discovery"],
-     "Product Slice and eval pack"),
-    ("person", "Gate A", "gate-a", "The Product Lead says GO, REWORK or NO-GO.", [], [], None),
-    ("eng", "Development", "develop", "Builds on a local branch. Climbs on the evals in rounds.",
-     ["acceptance-tests", "codebase-discovery", "eval-pack", "production-checks"], [], "Code, tests and scores"),
+     "Product Slice (spec part 2: plan)", "20 to 50 cases, and a target"),
+    ("person", "Gate A", "gate-a", "The Product Lead says GO, REWORK or NO-GO.", [], [], None,
+     "you see them before any code"),
+    ("eng", "Development", "develop", "Builds on a local branch, in rounds.",
+     ["acceptance-tests", "codebase-discovery", "eval-pack", "production-checks"], [], "Code and tests",
+     "a change stays if the score goes up"),
     ("eng", "QA", "qa", "Checks it for production: READY or HOLD.",
-     ["acceptance-tests", "nfr-definition", "eval-pack", "production-checks"], [], "Delivery evidence and score"),
-    ("person", "Gate B", "gate-b", "HAND-OFF, ANOTHER-ROUND, PIVOT or STOP.", [], [], None),
-    ("person", "Engineers", "handoff", "Get the branch and the PR text. They push it.", [], [], None),
+     ["acceptance-tests", "nfr-definition", "eval-pack", "production-checks"], [], "Delivery evidence and score",
+     "no READY below the target"),
+    ("person", "Gate B", "gate-b", "HAND-OFF, ANOTHER-ROUND, PIVOT or STOP.", [], [], None,
+     "first and last score, and what still fails"),
+    ("person", "Engineers", "handoff", "Get the branch and the PR text. They push it.", [], [], None,
+     "the cases come with the branch"),
     ("lead", "Analytics", "analytics", "Says if the KPIs moved after the go-live.",
-     [], [], "Metrics baseline"),
+     [], [], "Metrics baseline", None),
 ]
 
 
@@ -216,10 +238,10 @@ def chip_rows(always, needed, start, limit):
 def steps_and_skills(theme):
     spine, left, right, chip_h, chip_gap = 44, 92, W - 20, 38, 10
     layout, y, step = [], 84, 0
-    for lane, name, command, what, always, needed, output in STEPS:
+    for lane, name, command, what, always, needed, output, evals in STEPS:
         chips = chip_rows(always, needed, left, right)
         rows = chips[-1][1] + 1 if chips else 0
-        h = 78 + rows * (chip_h + chip_gap) + (36 if output else 0)
+        h = 78 + rows * (chip_h + chip_gap) + (36 if output else 0) + (38 if evals else 0)
         layout.append((y, h, chips))
         y += h + 30
     height = y + 148
@@ -233,7 +255,7 @@ def steps_and_skills(theme):
     p.add(f'<path d="M20 64 H{W - 20}" stroke="{p.c["rule"]}" stroke-width="2"/>')
 
     p.arrow([(spine, layout[0][0] + 20), (spine, layout[-1][0] - 8)])
-    for (lane, name, command, what, always, needed, output), (y, h, chips) in zip(STEPS, layout):
+    for (lane, name, command, what, always, needed, output, evals), (y, h, chips) in zip(STEPS, layout):
         if lane == "person":
             p.person_box(spine - 26, y, 52, 40)
         else:
@@ -252,6 +274,9 @@ def steps_and_skills(theme):
         if output:
             p.text(left, y + h - 6, "Writes:", 22, "muted")
             p.text(left + 80, y + h - 6, output, 22, weight=600)
+        if evals:
+            line = y + h - 6 - (38 if output else 0)
+            p.text(left + p.eval_tag(left, line - 7) + 12, line, evals, 22)
 
     ky = height - 132
     p.add(f'<path d="M20 {ky - 16} H{W - 20}" stroke="{p.c["rule"]}" stroke-width="2"/>')
@@ -273,7 +298,7 @@ DECISIONS = [
         ("REWORK", "back", ["Back to Spec & design,", "or back to Prototype"]),
         ("NO-GO", "stop", ["Feature closed. Roadmap", "picks the next item"]),
     ], "Built, then QA checks it"),
-    ("QA verdict", "eng", "QA agent", "Does every check pass?", [
+    ("QA verdict", "eng", "QA agent", "Do the checks and the evals pass?", [
         ("READY", "forward", ["On to Gate B"]),
         ("HOLD", "back", ["Back to Development", "to fix the failures"]),
     ], "The Product Lead tries the build"),

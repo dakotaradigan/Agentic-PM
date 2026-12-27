@@ -8,7 +8,7 @@ argument-hint: "[feature-slug] [spec file, link or small change]"
 
 # Spec
 
-Writes the Product Slice: Epic, stories traced to KPIs and evidence, acceptance criteria, design, NFRs. Then it writes the evals, so that the build starts with them.
+Writes the Product Slice, part 2 of the spec: Epic, stories traced to KPIs and evidence, acceptance criteria, design, NFRs. Part 1, the goal, is the Outcome Contract. Then it writes the evals, so that the build starts with them.
 
 ## Steps
 

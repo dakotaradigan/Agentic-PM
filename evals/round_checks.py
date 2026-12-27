@@ -77,6 +77,7 @@ def sample_rounds(tmp):
     fails = [row["case"] for f in last for row in csv.DictReader((feature / "evals" / f).open(newline="")) if row["result"] == "fail"]
     known_issues = ch.section((ENGINEER / "delivery-evidence.md").read_text(encoding="utf-8"), "Known issues")
     return (decisions == ["Baseline", "Keep", "Undo: a case that must always pass fails", "Keep"] and "The target is met." in said[-1]
+            and ch.feature_stage(feature)["evals"] == "26 of 28 known, 13 of 13 held-back cases pass. Target 90%"
             and as_sample(feature) == (ENGINEER / "evals" / "rounds.md").read_text(encoding="utf-8")
             and all((feature / "evals" / f).read_text() == (ENGINEER / "evals" / f).read_text() for f in last)
             and fails and all(case in known_issues for case in fails))

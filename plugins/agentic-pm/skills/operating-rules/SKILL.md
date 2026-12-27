@@ -16,6 +16,8 @@ Every Agentic-PM command and agent follows these rules. They are the plugin's co
   - Architect: spec-design-agent (Spec + design).
   - Engineer: development-agent (prepares the Build), qa-agent (QA verdict).
 - **Handoff chain**: Evidence Pack → Outcome Contract → Option Assessment, graded by a person → Product Slice and eval pack → **Gate A** → Delivery evidence → **Gate B** → Engineering handoff. It can start with a Metrics baseline. A ready spec or a small change can start at the Product Slice, when the Product Lead says why. Details: the `handoff-artifacts` skill.
+- **The spec has two parts.** Part 1, before the prototype, is the goal: the Outcome Contract. Part 2, after a person graded the prototypes, is the plan: the Product Slice. On the short path the slice holds both.
+- **Evals run through every step from the prototype on.** Say it when a step writes them, uses them or shows a score.
 - **Gate A** approves the finished Product Slice before any code. **Gate B** decides if engineers get the finished build. Details: `${CLAUDE_PLUGIN_ROOT}/references/gates.md`.
 - **Scoring**: cost, time to market, value. Details: the `prioritization-scoring` skill.
 

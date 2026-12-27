@@ -23,7 +23,7 @@
 <text x="416" y="286.0" font-size="22" font-weight="400" fill="#f0f6fc" text-anchor="start">picks the next item</text>
 <path d="M112 316 L112 358" fill="none" stroke="#7d8590" stroke-width="3" stroke-linejoin="round" marker-end="url(#tip)"/>
 <text x="134" y="345.0" font-size="22" font-weight="400" fill="#9198a1" text-anchor="start">Built, then QA checks it</text>
-<text x="20" y="404" font-size="27" font-weight="700" fill="#f0f6fc" text-anchor="start">Does every check pass?</text>
+<text x="20" y="404" font-size="27" font-weight="700" fill="#f0f6fc" text-anchor="start">Do the checks and the evals pass?</text>
 <rect x="20" y="462.0" width="184" height="88" rx="12" fill="#107a72"/>
 <text x="112.0" y="500.0" font-size="25" font-weight="700" fill="#ffffff" text-anchor="middle">QA verdict</text>
 <text x="112.0" y="530.0" font-size="21" font-weight="400" fill="#ffffff" text-anchor="middle">QA agent</text>

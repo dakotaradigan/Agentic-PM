@@ -29,7 +29,7 @@ Builds the approved Product Slice on a local branch and hands it to QA with `Ver
 
 7. **Improve it.** Only with an eval pack. Follow "Rounds" below.
 
-8. **Show the result.** Print the branch and commit, the feature switch, the test counts, the score of the first and the last round, known issues, and the checker result.
+8. **Show the result.** Start with the eval score: the first round, the last round and the target. Then print the branch and commit, the feature switch, the test counts, known issues, and the checker result.
 
 9. **Next step.** Offer `/agentic-pm:qa <slug>`. The branch stays on this computer.
 

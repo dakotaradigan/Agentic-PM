@@ -26,10 +26,10 @@ A view of the whole funnel, plus a health check on every handoff. With a feature
 
 4. **Reconcile.** If `product/funnel.md` disagrees with the files, the files win. Update it and say what changed. If a feature has an `outcome-contract.md`, also run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/roadmap.py product`, so that `product/roadmap.md` is up to date.
 
-5. **Report.** Show this table for the open features, with `next_step` as the script gives it:
+5. **Report.** Show this table for the open features, with `next_step` and `evals` as the script gives them:
 
    ```
-   | Feature | Stage | Next step | Who | Issues |
+   | Feature | Stage | Evals | Next step | Who | Issues |
    ```
 
    Then, only if there are any:

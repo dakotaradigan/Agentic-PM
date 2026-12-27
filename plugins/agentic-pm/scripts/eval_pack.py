@@ -446,6 +446,24 @@ def promptfoo(feature, repo):
 # ---------------------------------------------------------------- for check_handoffs.py
 
 
+def in_words(feature):
+    """Where the evals of a feature are, for the tables of /start and /status."""
+    rows, log, known, held = grading.rows_of(feature), rounds(feature), cases(feature, False), cases(feature, True)
+    if log:
+        best = best_round(log) or log[-1]
+        return f"{best['Known cases']} known, {best['Held-back cases']} held-back cases pass. Target {target(feature) or 0:.0%}"
+    if known or held:
+        return f"{len(known) + len(held)} cases, target {target(feature) or 0:.0%}. Not run yet"
+    if slice_field(feature, "Target"):
+        return "No cases yet"
+    waiting = sum(not r["result"] for r in rows)
+    if rows and not waiting:
+        return f"Graded: {grading.grades(rows)}"
+    if (Path(feature) / "product-slice.md").is_file():
+        return "Not needed"
+    return f"{waiting} results wait for a grade" if rows else "None yet"
+
+
 def check(feature, docs, issues):
     """The slice says if an eval pack is needed. READY needs a score at the target, for the commit that QA verified."""
     def add_issue(code, file, message):

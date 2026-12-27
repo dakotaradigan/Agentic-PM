@@ -12,13 +12,13 @@ Agentic-PM is a Claude Code plugin for agentic product management in any domain.
 flowchart LR
     R["Research agent"] -- "Evidence Pack" --> RM["Roadmap agent"]
     SP(["Ready spec or small change"]) -. "short path" .-> S
-    RM -- "Outcome Contract" --> P["Prototype agent"]
+    RM -- "Spec part 1: goal" --> P["Prototype agent"]
     P -- "Results" --> YOU{{"You grade"}}
-    YOU -- "What good looks like" --> S["Spec & design agent"]
-    S -- "Product Slice, eval pack" --> GA{{"Gate A"}}
+    YOU -- "EVALS: the first ones" --> S["Spec & design agent"]
+    S -- "Spec part 2: plan<br/>EVALS: cases and target" --> GA{{"Gate A"}}
     GA -- "GO" --> D["Development agent"]
-    D -- "Branch, eval scores" --> Q["QA agent"]
-    Q -- "Delivery evidence" --> GB{{"Gate B"}}
+    D -- "Local branch<br/>EVALS: score" --> Q["QA agent"]
+    Q -- "Delivery evidence<br/>EVALS: at target" --> GB{{"Gate B"}}
     GB -- "ANOTHER-ROUND" --> D
     GB -- "HAND-OFF" --> ENG(["Engineers push, review, go live"])
     ENG -- "New metrics" --> A["Analytics agent"]
@@ -33,11 +33,11 @@ More diagrams: [diagrams/README.md](../../diagrams/README.md).
 |---------|--------------|
 | `/agentic-pm:start` | Start here. Finds the next step for each feature. |
 | `/agentic-pm:setup` | Let the agents use your company's own skills and data. |
-| `/agentic-pm:status` | Funnel view plus a check of every handoff file. With a feature: one page about it, to share. |
+| `/agentic-pm:status` | All features with their stage and eval score, plus a check of every handoff file. With a feature: one page about it, to share. |
 | `/agentic-pm:research` | Product Lead: build a feature's Evidence Pack from your files and the web. |
-| `/agentic-pm:roadmap` | Product Lead: KPIs, a scored backlog and the Outcome Contract. Without a feature: now, next and later for all of them. |
+| `/agentic-pm:roadmap` | Product Lead: KPIs, a scored backlog and the Outcome Contract, part 1 of the spec. Without a feature: now, next and later for all of them. |
 | `/agentic-pm:prototype` | Product Lead: prototype each option, grade the results, record the chosen one. |
-| `/agentic-pm:spec` | Architect: write the Product Slice and the eval pack, ready for Gate A. Also starts from a ready spec or a small change. |
+| `/agentic-pm:spec` | Architect: write the Product Slice, part 2 of the spec, and the eval pack, ready for Gate A. Also starts from a ready spec or a small change. |
 | `/agentic-pm:gate-a` | Product Lead: decide GO, NO-GO or REWORK on the slice. |
 | `/agentic-pm:develop` | Engineer: build the slice on a local branch, behind a switch, with tests. Then improve it in rounds against the eval pack. |
 | `/agentic-pm:qa` | Engineer: verify every acceptance criterion, do the production checks, give READY or HOLD. |
@@ -111,6 +111,17 @@ Run `/agentic-pm:roadmap` without a feature. It puts your open features, and the
 - **It stays current.** The table is made from the features' own files, so nobody has to maintain it. A shipped feature stays in it until someone checked its KPIs.
 
 An example: [`evals/expected/roadmap.md`](../../evals/expected/roadmap.md).
+
+## The spec has two parts
+
+A full spec before the prototype is a guess in detail. No spec at all gives you a demo with no goal. So it comes in two parts:
+
+| Part | When | What it says | File |
+|------|------|--------------|------|
+| 1. Goal | Before the prototype | The outcome, the KPIs, what must not get worse, and the feature that you picked | `outcome-contract.md` |
+| 2. Plan | After you grade | Stories, acceptance criteria, design, evals, rollout and cost | `product-slice.md` |
+
+Gate A approves both. If one of them changes later, Gate A opens again.
 
 ## Evals: you say what good looks like
 

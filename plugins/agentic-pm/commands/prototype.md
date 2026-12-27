@@ -20,7 +20,7 @@ Turns the picked feature into quick prototypes, grades from a person, and one ch
 
 4. **Run the agent.** Launch the `agentic-pm:prototype-agent` agent with the slug. It builds the prototypes, tries them on real situations from the evidence, scores the options and proposes one, with `status: draft`. If `option-assessment.md` is already there as a draft, skip this step. But if the user brings results of a user test, run the agent with them.
 
-5. **Let them grade.** Skip this if a person graded every result. Say in two lines what the prototypes do and how many results wait. Then ask: "How do you want to try them?"
+5. **Let them grade: the first evals.** Skip this if a person graded every result. Say in two lines what the prototypes do, how many results wait, and that their grades are the first evals for the build. Then ask: "How do you want to try them?"
    - **On this computer** (recommended). Run this in the background, and give the address that it prints:
      ```
      python3 ${CLAUDE_PLUGIN_ROOT}/scripts/eval_pack.py grade product/features/<slug>
@@ -38,4 +38,4 @@ Turns the picked feature into quick prototypes, grades from a person, and one ch
    - **Make it better:** run the agent again with the option, and say "improve it". Then go back to step 5. Only the results that changed need a new grade.
    - **Test with users:** show the people, the tasks and the pass mark from `prototypes/test-plan.md`, and stop. The user runs this command again with the notes.
 
-8. **Next step.** Offer `/agentic-pm:spec <slug>`.
+8. **Next step.** Say how many results they graded, and that these are now the first evals. Offer `/agentic-pm:spec <slug>`: part 2 of the spec, the plan, and the rest of the evals.

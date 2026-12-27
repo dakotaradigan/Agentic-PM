@@ -9,6 +9,8 @@ Evals start with the first prototype. You grade it, and your grades become the e
 - **You grade.** On a page on your computer, in the chat, or somebody else with a file that you send. Pass or fail, and why. You can try your own examples. If it is not good enough, the agent improves the prototype, and you grade only what changed.
 - **What good looks like.** Your reasons say what a good result always does and what may never happen. The Option Assessment keeps that with the score of each option, and the spec has to use it.
 - **Grades come from people.** A check refuses a spec when nobody graded and nobody says why. A hook stops an agent that grades in your name.
+- **Evals in every step.** The pictures, the help and each step say where evals are written, used and scored. `/agentic-pm:start` and `/agentic-pm:status` show the evals of each feature, such as "26 of 28 known, 13 of 13 held-back cases pass".
+- **Two parts of the spec, by name.** Part 1 is the goal, before the prototype (Outcome Contract). Part 2 is the plan, after you grade (Product Slice). The files did not change.
 
 ### Changed
 - The test set is now the **eval pack**. Its folder is `evals/`, and the section in the Product Slice is "Evals".
