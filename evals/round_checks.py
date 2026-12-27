@@ -1,6 +1,6 @@
-"""Replays the sample's improvement rounds, and tries test_set.py on tiny builds. Used by run_evals.py.
+"""Replays the sample's improvement rounds, and tries eval_pack.py on tiny builds. Used by run_evals.py.
 
-The sample is evals/expected/transition-intake/engineer: test-set/ holds the cases, rounds/ holds the
+The sample is evals/expected/transition-intake/engineer: evals/ holds the cases, rounds/ holds the
 file that changed in each round, and intake-app/ is the build after the last one.
 """
 
@@ -30,8 +30,8 @@ def git(repo, *args):
 
 
 def tool(*args):
-    """What test_set.py prints."""
-    done = subprocess.run([sys.executable, str(SCRIPTS / "test_set.py"), *map(str, args)], capture_output=True, text=True)
+    """What eval_pack.py prints."""
+    done = subprocess.run([sys.executable, str(SCRIPTS / "eval_pack.py"), *map(str, args)], capture_output=True, text=True)
     return done.stdout + done.stderr
 
 
@@ -42,9 +42,9 @@ def replay(tmp):
     shutil.copy(ENGINEER / "gate-a-decision.md", feature)
     shutil.copy(ENGINEER / "delivery-evidence-pending.md", feature / "delivery-evidence.md")
     for name in ("cases.csv", "held-back/cases.csv"):
-        (feature / "test-set" / name).parent.mkdir(exist_ok=True)
-        shutil.copy(ENGINEER / "test-set" / name, feature / "test-set" / name)
-    tool("add", feature, ENGINEER / "test-set" / "cases.csv", "--by", "Transition analyst (sample)")  # nothing new: it only signs the log
+        (feature / "evals" / name).parent.mkdir(exist_ok=True)
+        shutil.copy(ENGINEER / "evals" / name, feature / "evals" / name)
+    tool("add", feature, ENGINEER / "evals" / "cases.csv", "--by", "Transition analyst (sample)")  # nothing new: it only signs the log
     shutil.copytree(ENGINEER / "intake-app", repo, ignore=shutil.ignore_patterns("__pycache__"))
     git(repo, "init", "-q", "-b", "main")
     said = []
@@ -62,7 +62,7 @@ def replay(tmp):
 
 def as_sample(feature):
     """The log with the places of the sample's files instead of the commits of this run."""
-    lines = (feature / "test-set" / "rounds.md").read_text(encoding="utf-8").splitlines()
+    lines = (feature / "evals" / "rounds.md").read_text(encoding="utf-8").splitlines()
     for n, place in enumerate(SAMPLE_COMMITS):
         row = n - len(SAMPLE_COMMITS)
         lines[row] = re.sub(r"\| \w+ \|$", f"| {place} |", lines[row])
@@ -74,18 +74,18 @@ def sample_rounds(tmp):
     feature, repo, said = replay(tmp)
     decisions = [re.search(r"Decision: (.*)", s).group(1) for s in said]
     last = ("results-3.csv", "held-back/results-3.csv")
-    fails = [row["case"] for f in last for row in csv.DictReader((feature / "test-set" / f).open(newline="")) if row["result"] == "fail"]
+    fails = [row["case"] for f in last for row in csv.DictReader((feature / "evals" / f).open(newline="")) if row["result"] == "fail"]
     known_issues = ch.section((ENGINEER / "delivery-evidence.md").read_text(encoding="utf-8"), "Known issues")
     return (decisions == ["Baseline", "Keep", "Undo: a case that must always pass fails", "Keep"] and "The target is met." in said[-1]
-            and as_sample(feature) == (ENGINEER / "test-set" / "rounds.md").read_text(encoding="utf-8")
-            and all((feature / "test-set" / f).read_text() == (ENGINEER / "test-set" / f).read_text() for f in last)
+            and as_sample(feature) == (ENGINEER / "evals" / "rounds.md").read_text(encoding="utf-8")
+            and all((feature / "evals" / f).read_text() == (ENGINEER / "evals" / f).read_text() for f in last)
             and fails and all(case in known_issues for case in fails))
 
 
 # ---------------------------------------------------------------- tiny builds: `case.py` is the whole feature
 
 
-SLICE = "# Product Slice: x\n\n## Test set\n\n- Good means: it repeats the word\n- Target: {target}\n- Never: it says no\n- Judged by: Jana\n"
+SLICE = "# Product Slice: x\n\n## Evals\n\n- Good means: it repeats the word\n- Target: {target}\n- Never: it says no\n- Judged by: Jana\n"
 EVIDENCE = "# Delivery evidence: x\n\n## Build\n\n- Branch: n/a: no repository\n- Commit: {commit}\n- Run a case: {python} case.py\n"
 
 
@@ -114,11 +114,11 @@ class Tiny:
         return tool("mark", self.feature, self.feature / "marks.csv", "--by", by)
 
     def ids(self, held):
-        path = self.feature / "test-set" / ("held-back" if held else "") / "cases.csv"
+        path = self.feature / "evals" / ("held-back" if held else "") / "cases.csv"
         return [row["id"] for row in csv.DictReader(path.open(newline=""))]
 
     def log(self):
-        return (self.feature / "test-set" / "rounds.md").read_text(encoding="utf-8")
+        return (self.feature / "evals" / "rounds.md").read_text(encoding="utf-8")
 
 
 def words(count, check="is", topics=3):
@@ -137,7 +137,7 @@ def splits_by_topic(tmp):
 def refuses_bad_cases(tmp):
     """A case with no answer, or with a check that does not exist, is not added."""
     tiny = Tiny(tmp, [["a", "made up", "x", "is", "", ""], ["a", "made up", "x", "feels good", "x", ""]])
-    return "line 2 has no expected." in tiny.said and "check is 'feels good'" in tiny.said and not (tiny.feature / "test-set").exists()
+    return "line 2 has no expected." in tiny.said and "check is 'feels good'" in tiny.said and not (tiny.feature / "evals").exists()
 
 
 def held_back_wins(tmp):
@@ -163,7 +163,7 @@ def outputs_change(tmp):
     count = tiny.feature / "count"
     count.write_text("")
     tiny.run(f"(open({str(count)!r}, 'a').write(word + ' '), word if open({str(count)!r}).read().split().count(word) != 2 else 'x')[1]", "n/a", "--times", "3")
-    results = (tiny.feature / "test-set" / "results-0.csv").read_text()
+    results = (tiny.feature / "evals" / "results-0.csv").read_text()
     return results.count("failed 1 of 3 times") == 2
 
 
@@ -176,7 +176,7 @@ def person_beats_agent(tmp):
     person = tiny.mark({everything[0]: "fail", everything[1]: "pass"}, "Jana")
     late = tiny.mark({everything[0]: "pass"}, "agent")
     same = tiny.run("word", "n/a: 2")
-    wrong = tiny.mark({"C-99": "pass", everything[0]: "almost"}, "Jana")
+    wrong = tiny.mark({"C-99": "pass"}, "Jana") + tiny.mark({everything[0]: "almost"}, "Jana")
     return ("Open: 9 outputs to judge" in waits and "Known cases      6 of 6" in agent and "Known cases      5 of 6" in person
             and "Known cases      5 of 6" in late and "Known cases      5 of 6" in same and "Open" not in same
             and "2 (Jana). The agent gave the same mark on 1 of 2" in tiny.log() and "C-99 is not a case" in wrong and "almost" in wrong)
@@ -187,9 +187,11 @@ def page_for_people(tmp):
     tiny = Tiny(tmp, [["a", "made up", f"</script>{n}", "judge", "It is short.", ""] for n in range(3)])
     tiny.run("word")
     tiny.mark({"C-01": "fail"}, "agent")
-    text = Path(tool("page", tiny.feature).strip()).read_text(encoding="utf-8")
-    data = json.loads(re.search(r"^const data = (.*);$", text, re.M).group(1).replace("<\\/", "</"))
-    return len(data["outputs"]) == 3 and data["good"] == "it repeats the word" and text.count("</script>") == 1 and set(data["outputs"][0]) == {"case", "about", "input", "good", "output"}
+    text = Path(tool("grade", tiny.feature, "--file").strip()).read_text(encoding="utf-8")
+    data = json.loads(re.search(r"^let data = (.*);$", text, re.M).group(1).replace("<\\/", "</"))
+    results = [result for item in data["items"] for result in item["results"]]
+    return ([r["output"] for r in results] == [f"</script>{n}" for n in (0, 1, 2)] and not any(r["result"] or r["note"] for r in results)
+            and data["good"] == "it repeats the word" and data["what"] == "the build, round 0" and text.count("</script>") == 1)
 
 
 def promptfoo_config(tmp):
@@ -197,7 +199,7 @@ def promptfoo_config(tmp):
     tiny = Tiny(tmp, [*words(2, "contains"), ["b", "made up", "w2", "not", "no\nnever", ""]])
     tiny.run("word")
     said = tool("promptfoo", tiny.feature)
-    config = json.loads((tiny.feature / "test-set" / "promptfooconfig.json").read_text())
+    config = json.loads((tiny.feature / "evals" / "promptfooconfig.json").read_text())
     provider = config["providers"][0]
     return "npx promptfoo@latest eval" in said and len(config["tests"]) == 2 and Path(provider["config"]["basePath"]) == (tiny.feature / "build").resolve() and provider["id"].endswith("case.py")
 
@@ -206,7 +208,7 @@ def refuses_loose_changes(tmp):
     """A score belongs to one commit, so changes that nobody committed stop the round."""
     feature, repo, _ = replay(tmp)
     (repo / "README.md").write_text("changed\n")
-    return "Stopped: Some changes are not committed." in tool("run", feature, repo, "--change", "x") and "| 4 |" not in (feature / "test-set" / "rounds.md").read_text()
+    return "Stopped: Some changes are not committed." in tool("run", feature, repo, "--change", "x") and "| 4 |" not in (feature / "evals" / "rounds.md").read_text()
 
 
 CHECKS = [
@@ -239,6 +241,6 @@ if __name__ == "__main__":  # makes the log and the results of the sample again,
     with tempfile.TemporaryDirectory() as tmp:
         feature, _, said = replay(Path(tmp).resolve())
         print("\n".join(said))
-        (ENGINEER / "test-set" / "rounds.md").write_text(as_sample(feature), encoding="utf-8")
+        (ENGINEER / "evals" / "rounds.md").write_text(as_sample(feature), encoding="utf-8")
         for name in ("results-3.csv", "held-back/results-3.csv"):
-            shutil.copy(feature / "test-set" / name, ENGINEER / "test-set" / name)
+            shutil.copy(feature / "evals" / name, ENGINEER / "evals" / name)

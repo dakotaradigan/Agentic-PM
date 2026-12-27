@@ -32,7 +32,7 @@ You never set the Gate A decision. The Product Lead does.
 
 3. **Design.** Data, interfaces, events and UI the stories need. Use the domain skills. Record each real choice as a decision record (`D-n`, from the `design-decisions` skill). Respect the guardrails in the Outcome Contract.
 
-4. **Test set.** Decide if one right answer exists for each output, by the `requirements-generator` skill. If not, say what good means, the target, what may never happen, and who judges.
+4. **Evals.** Take "Good means" and "Never" from "What good looks like" in the Option Assessment. A person said them after they graded real results, so do not make them weaker. Set the target and who judges, by the `requirements-generator` skill. For each failed result of the chosen option in `evals/prototype.csv`, write a criterion or put it under "Out of scope".
 
 5. **After the go-live.** Fill in three short sections by the `requirements-generator` skill:
    - **Measurement:** the event or field for each KPI and each guardrail. If it is new, a story has to build it.

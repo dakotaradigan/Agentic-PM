@@ -18,9 +18,16 @@ status: handed-off
 
 ## What the prototypes showed
 
-- **O-1** It takes a household with several accounts, names each missing field, and lists positions with no cost basis before the RM submits. It reads two formats, which cover half of the requests (E-4). Not tested with users yet. Plan: prototypes/test-plan.md.
-- **O-2** In the walkthrough, 2 of 3 typical emails still needed a question to the RM. Not tested with users yet. Plan: prototypes/test-plan.md.
+- **O-1** It takes a household with several accounts, names each missing field, and lists positions with no cost basis before the RM submits. It reads two formats, which cover half of the requests (E-4). When it cannot read a file, it says so. Lines above the header, total lines and a comma in a number still break it. Not tested with users yet. Plan: prototypes/test-plan.md.
+- **O-2** It reads more kinds of text than O-1, but its mistakes look right: 0 for a missing cost basis, and a fund that disappears. In the walkthrough, 2 of 3 typical emails still needed a question to the RM. Not tested with users yet. Plan: prototypes/test-plan.md.
 - **O-3** Nothing enforces the template, so a request can still arrive incomplete. Not tested with users yet. Plan: prototypes/test-plan.md.
+
+## What good looks like
+
+- Good means: every position in the file is there with its numbers, and anything unclear is listed for review.
+- Never: a position disappears, or a missing cost basis looks like a real number.
+- Grades: O-1 4 of 8, O-2 4 of 8
+- Graded by: Transition analyst (sample), 2026-02-27
 
 ## Comparison
 
@@ -34,7 +41,7 @@ status: handed-off
 
 Chosen: O-1
 
-The smart intake form has the top score. It is the only option that stops an incomplete request before it is sent, and that wait is the largest part we can remove (KPI-2, then KPI-1). No RM has tried it yet. The test plan needs 5 people and one afternoon, so do it before the build starts.
+The smart intake form has the top score. It is the only option that stops an incomplete request before it is sent, and that wait is the largest part we can remove (KPI-2, then KPI-1). Both prototypes got 4 of 8 files right. But O-1 fails in the open, and O-2 shows wrong numbers that look real. No RM has tried it yet. The test plan needs 5 people and one afternoon, so do it before the build starts.
 
 ## Handoff
 

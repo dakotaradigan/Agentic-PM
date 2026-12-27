@@ -1,4 +1,4 @@
-"""Run one case of the test set: read a custodian file and print what the analyst sees.
+"""Run one case of the eval pack: read a custodian file and print what the analyst sees.
 
     python3 -m tests.run_case "<the text of the file>"
 """

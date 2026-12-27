@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""The test set of a feature: its cases, their results and the log of the improvement rounds.
+"""The eval pack of a feature: what a person graded, the cases, their results and the improvement rounds.
 
-    test_set.py add FEATURE NEW_CASES.csv --by NAME      Add cases and hold back one in three
-    test_set.py run FEATURE [REPOSITORY] --change TEXT   Run every case, then say: keep or undo
-    test_set.py mark FEATURE MARKS.csv --by NAME         Add a person's or the agent's marks
-    test_set.py page FEATURE                             Make the page where a person reads the outputs
-    test_set.py promptfoo FEATURE [REPOSITORY]           Write a Promptfoo config with the known cases
+    eval_pack.py try FEATURE [SITUATIONS.csv]             Run each prototype on each situation (about, from, input)
+    eval_pack.py grade FEATURE [--file]                   Open the page where a person grades results. --file: a page to send
+    eval_pack.py mark FEATURE MARKS.csv --by NAME         Add grades from a file (case, option, result, note)
+    eval_pack.py add FEATURE NEW_CASES.csv --by NAME      Add cases and hold back one in three
+    eval_pack.py run FEATURE [REPOSITORY] --change TEXT   Run every case on the build, then say: keep or undo
+    eval_pack.py promptfoo FEATURE [REPOSITORY]           Write a Promptfoo config with the known cases
 
-FEATURE is product/features/<feature-slug>. Its test-set/ folder holds:
+FEATURE is product/features/<feature-slug>. Its evals/ folder holds:
 
+    prototype.csv         the results of the prototypes, with the grades of a person (grading.py)
     cases.csv             the known cases: the development agent sees them
     held-back/cases.csv   the held-back cases: it never sees them
     results-<n>.csv       round n, and the same file in held-back/
@@ -18,7 +20,7 @@ A case has these columns:
 
     id          given by `add`
     about       the topic, for example "missing cost basis"
-    from        a finding (E-3), a person, "round 2", or "made up"
+    from        a graded situation (P-2), a finding (E-3), a person, "round 2", or "made up"
     input       what the feature gets
     check       is, contains, not or judge
     expected    the output; one part on each line for contains and not; for judge, what a good output does
@@ -39,6 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import check_handoffs as ch  # it imports this module too, so use ch only inside functions
+import grading  # the same
 
 CASE = ["id", "about", "from", "input", "check", "expected", "must pass"]
 RESULT = ["case", "result", "by", "failure", "note", "agent", "output"]
@@ -48,8 +51,9 @@ HOLD_BACK_ONE_IN = 3
 MAY_FALL = 0.05  # a held-back score that falls by more than this is not chance
 STOP_AFTER = 3  # rounds in a row with no gain
 SECONDS = 120  # for one case
+GRADED = re.compile(r"\bP-\d+\b")
 AT_ONCE = 4
-PAGE = Path(__file__).resolve().parent.parent / "references" / "review-page.html"
+SECTION, OLD_SECTION, OLD_FOLDER = "Evals", "Test set", "test-set"  # the names before 3.0.0-beta.2
 
 
 class Problem(Exception):
@@ -75,7 +79,8 @@ def write_csv(path, columns, rows):
 
 
 def folder(feature, held):
-    return Path(feature) / "test-set" / (HELD if held else "")
+    old = Path(feature) / OLD_FOLDER
+    return (old if old.is_dir() else Path(feature) / "evals") / (HELD if held else "")
 
 
 def cases(feature, held):
@@ -87,7 +92,7 @@ def results(feature, held, n):
 
 
 def log_path(feature):
-    return Path(feature) / "test-set" / "rounds.md"
+    return folder(feature, False) / "rounds.md"
 
 
 def rounds(feature):
@@ -98,13 +103,19 @@ def rounds(feature):
     return [dict(zip(header, row)) for row in rows]
 
 
+def section_of(text):
+    """The name that this slice uses for its evals."""
+    return SECTION if ch.section(text, SECTION) else OLD_SECTION
+
+
 def slice_field(feature, label):
     path = Path(feature) / "product-slice.md"
-    return ch.field(ch.read(path), "Test set", label) if path.is_file() else ""
+    text = ch.read(path) if path.is_file() else ""
+    return ch.field(text, section_of(text), label)
 
 
 def target(feature):
-    """The share of cases that must pass, such as 0.9. None when the feature needs no test set."""
+    """The share of cases that must pass, such as 0.9. None when the feature needs no eval pack."""
     match = re.search(r"(\d+(?:\.\d+)?)\s*%", slice_field(feature, "Target"))
     return float(match.group(1)) / 100 if match else None
 
@@ -115,14 +126,16 @@ def write_log(feature, rows, checked_by=None):
     made_up = sum(c["from"].lower().startswith("made up") for c in everything)
     must = sum(is_must(c) for c in everything)
     old = ch.read(log_path(feature)) if log_path(feature).is_file() else ""
+    graded = grading.grades(grading.rows_of(feature))
     checked = checked_by or (re.findall(r"^- Checked by: (.*)$", old, re.M) or ["nobody yet"])[0]
     lines = [
-        f"# Test set: {Path(feature).name}", "",
+        f"# Eval pack: {Path(feature).name}", "",
         f"- Cases: {len(everything)}. {len(everything) - made_up} come from people and research, {made_up} are made up.",
         f"- Held back: {len(held)}. The development agent sees only the other {len(known)}.",
         f"- Target: {target(feature) or 0:.0%} of the known cases and of the held-back cases. {must} cases must always pass.",
         f"- Checked by: {checked}",
-        f"- Outputs read by a person: {read_by_people(feature, rows)}", "",
+        *([f"- The prototypes, graded by a person: {graded} results are good."] if graded else []),
+        f"- Outputs of the build, graded by a person: {read_by_people(feature, rows)}", "",
         "## Rounds", "",
         "| Round | Change | Known cases | Held-back cases | Decision | Commit |",
         "|-------|--------|-------------|-----------------|----------|--------|",
@@ -183,7 +196,9 @@ def add(feature, path, by=None):
     for n, case in enumerate(new, start=last + 1):
         case["id"] = f"C-{n:02d}"
     # By topic, so that both parts test the same things. The agent that writes the cases does not choose.
-    for n, case in enumerate(sorted(new, key=lambda c: (c["about"].lower(), c["id"])), start=1):
+    # The agent that builds can see the graded situations (P-1), so these are always known.
+    old[False] += [c for c in new if GRADED.search(c["from"])]
+    for n, case in enumerate(sorted((c for c in new if not GRADED.search(c["from"])), key=lambda c: (c["about"].lower(), c["id"])), start=1):
         old[n % HOLD_BACK_ONE_IN == 0].append(case)
     for held, rows in old.items():
         write_csv(folder(feature, held) / "cases.csv", CASE, sorted(rows, key=lambda c: c["id"]))
@@ -374,14 +389,17 @@ def report(feature):
 # ---------------------------------------------------------------- marks of a person or the agent
 
 
-def mark(feature, path, by):
-    rows = rounds(feature)
-    marks = {m["case"]: m for m in read_csv(Path(path)) if m.get("result")}
-    if not rows or not marks:
-        raise Problem("There is no round yet." if not rows else f"{path} has no marks.")
-    wrong = [f"{name}: result is '{m['result']}'. Use pass or fail." for name, m in marks.items() if m["result"] not in ("pass", "fail")]
+def save_marks(feature, marks, by):
+    """Marks for situations of the prototypes (P-1), or for cases of the newest round (C-1)."""
+    if all(m["case"].startswith("P-") for m in marks):
+        if by == "agent":
+            raise Problem("Only a person grades the prototypes.")
+        return grading.grade_prototypes(feature, marks, by)
+    rows, marks = rounds(feature), {m["case"]: m for m in marks}
+    if not rows:
+        raise Problem("There is no round yet.")
     judged = {c["id"]: c for held in (False, True) for c in cases(feature, held) if c["check"] == "judge"}
-    wrong += [f"{name} is not a case that someone judges." for name in marks if name not in judged]
+    wrong = [f"{name} is not a case that someone judges." for name in marks if name not in judged]
     if wrong:
         raise Problem("\n".join(wrong))
     n = rows[-1]["Round"]
@@ -396,23 +414,15 @@ def mark(feature, path, by):
                 row.update(result=new["result"], by=by, note=new.get("note", ""), failure=failure if new["result"] == "fail" else "")
         write_csv(folder(feature, held) / f"results-{n}.csv", RESULT, part.values())
     refresh(feature, rows, "same build" in rows[-1]["Decision"].lower())
-    report(feature)
 
 
-def page(feature):
-    """One file for the browser. It does not show the agent's marks, so that they do not lead the person."""
-    rows = rounds(feature)
-    if not rows:
-        raise Problem("There is no round yet.")
-    outputs = [{"case": c["id"], "about": c["about"], "input": c["input"], "good": c["expected"], "output": r["output"]}
-               for held in (False, True) for c in cases(feature, held) if c["check"] == "judge"
-               for r in [results(feature, held, rows[-1]["Round"]).get(c["id"])] if r]
-    if not outputs:
-        raise Problem("A script can check every case. There is nothing to read.")
-    data = {"feature": Path(feature).name, "round": rows[-1]["Round"], "good": slice_field(feature, "Good means"), "outputs": outputs}
-    path = folder(feature, True) / "review.html"
-    path.write_text(PAGE.read_text(encoding="utf-8").replace("{/*DATA*/}", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")), encoding="utf-8")
-    print(path)
+def mark(feature, path, by):
+    marks = [m for m in read_csv(Path(path)) if m.get("result")]
+    wrong = [f"{m['case']}: result is '{m['result']}'. Use pass or fail." for m in marks if m["result"] not in ("pass", "fail")]
+    if wrong or not marks:
+        raise Problem("\n".join(wrong) or f"{path} has no marks.")
+    save_marks(feature, marks, by)
+    (grading.report if marks[0]["case"].startswith("P-") else report)(feature)
 
 
 # ---------------------------------------------------------------- other tools
@@ -426,7 +436,7 @@ def promptfoo(feature, repo):
         parts = [line.strip() for line in case["expected"].splitlines() if line.strip()]
         tests.append({"description": f"{case['id']} {case['about']}", "vars": {"input": case["input"]},
                       "assert": [{"type": kinds[case["check"]], "value": parts if case["check"] in ("contains", "not") else case["expected"]}]})
-    config = {"description": f"Test set: {Path(feature).name}", "prompts": ["{{input}}"],
+    config = {"description": f"Eval pack: {Path(feature).name}", "prompts": ["{{input}}"],
               "providers": [{"id": f"exec:{shlex.join(command)}", "label": "this build", "config": {"basePath": str(Path(where).resolve())}}], "tests": tests}
     path = folder(feature, False) / "promptfooconfig.json"
     path.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -437,60 +447,74 @@ def promptfoo(feature, repo):
 
 
 def check(feature, docs, issues):
-    """The slice says if a test set is needed. READY needs a score at the target, for the commit that QA verified."""
+    """The slice says if an eval pack is needed. READY needs a score at the target, for the commit that QA verified."""
     def add_issue(code, file, message):
         issues.append(ch.Issue(code, file, message))
 
-    body = ch.section(docs.get("product-slice", ""), "Test set")
-    if not body or re.search(r"^n/a: \S", body, re.M):  # a missing section has its own message
+    text = docs.get("product-slice", "")
+    body, (graded, runs) = ch.section(text, section_of(text)), grading.person_graded(feature)
+    if not body:  # a missing section has its own message
+        return
+    if re.search(r"^n/a: \S", body, re.M):
+        if runs:
+            add_issue("EVALS_SKIPPED", "product-slice.md", "A person graded results of the prototype, so the build needs evals too. Fill in the lines under Evals.")
         return
     for label, pattern, what in (("Good means", r"\S", "says what a person who does this job would accept."), ("Target", r"\d\s*%", "names the share of the cases that must pass, such as 90%."),
                                  ("Never", r"\S", "says what may not happen in any case."), ("Judged by", r"\S", "names the person who says if an output is good.")):
         if not re.search(pattern, slice_field(feature, label)):
-            add_issue("NO_TEST_TARGET", "product-slice.md", f"'- {label}:' in Test set {what}")
-    if "delivery-evidence" not in docs or target(feature) is None:
+            add_issue("NO_EVAL_TARGET", "product-slice.md", f"'- {label}:' in Evals {what}")
+    gate_waits = ch.decision_value(docs.get("gate-a-decision", ""), "Decision") == "PENDING"
+    if not (gate_waits or "delivery-evidence" in docs) or target(feature) is None:
         return
     known, held = cases(feature, False), cases(feature, True)
     if not known or not held:
-        add_issue("NO_CASES", "test-set/cases.csv", "The slice asks for a test set, but it has no known cases or no held-back cases.")
+        add_issue("NO_CASES", "evals/cases.csv", "The slice has a target under Evals, but no cases or no held-back cases. /agentic-pm:spec writes them before Gate A.")
         return
+    unused = [p for p in graded if p not in GRADED.findall(" ".join(c["from"] for c in known))]
+    if unused:
+        add_issue("GRADES_NOT_USED", "evals/cases.csv", f"A person graded {', '.join(unused)}, but no case comes from {'it' if len(unused) == 1 else 'them'}. Write the ID in the column 'from'.")
     for problem in case_problems(known + held):
-        add_issue("BAD_CASE", "test-set/cases.csv", problem)
+        add_issue("BAD_CASE", "evals/cases.csv", problem)
+    if "delivery-evidence" not in docs:
+        return
     if not ch.field(docs["delivery-evidence"], "Build", "Run a case"):
         add_issue("NO_CASE_COMMAND", "delivery-evidence.md", "'- Run a case:' in Build is empty. Name the command that runs one test case.")
     evidence, rows = docs["delivery-evidence"], rounds(feature)
     if ch.decision_value(evidence, "Verdict") != "READY":
         return
     if not rows:
-        add_issue("CASES_NOT_RUN", "test-set/rounds.md", "Verdict is READY but no round ran the cases.")
+        add_issue("CASES_NOT_RUN", "evals/rounds.md", "Verdict is READY but no round ran the cases.")
         return
     last, built = rows[-1], ch.field(evidence, "Build", "Commit").strip("`")
     parts = [results(feature, False, last["Round"]), results(feature, True, last["Round"])]
     done = [r for part in parts for r in part.values()]
     if {c["id"] for c in known + held} - {r["case"] for r in done}:
-        add_issue("CASES_NOT_RUN", "test-set/rounds.md", f"Round {last['Round']} did not run every case.")
+        add_issue("CASES_NOT_RUN", "evals/rounds.md", f"Round {last['Round']} did not run every case.")
     if last["Decision"].startswith("Undo") or not (built.startswith(last["Commit"]) or last["Commit"].startswith(built)):
-        add_issue("SCORE_OF_OTHER_BUILD", "test-set/rounds.md", f"Round {last['Round']} ({last['Decision']}) scored {last['Commit']}, but QA verified {built}. Run the cases on this build.")
+        add_issue("SCORE_OF_OTHER_BUILD", "evals/rounds.md", f"Round {last['Round']} ({last['Decision']}) scored {last['Commit']}, but QA verified {built}. Run the cases on this build.")
     if any(r["result"] == "open" for r in done):
-        add_issue("CASES_NOT_JUDGED", "test-set/rounds.md", "Some outputs of the last round are not judged.")
+        add_issue("CASES_NOT_JUDGED", "evals/rounds.md", "Some outputs of the last round are not judged.")
     if any(c["check"] == "judge" for c in known + held) and not human_marks(feature, rows):
-        add_issue("NOBODY_READ", "test-set/rounds.md", "Only an agent judged the outputs. A person reads some of them before READY.")
+        add_issue("NOBODY_READ", "evals/rounds.md", "Only an agent judged the outputs. A person reads some of them before READY.")
     if any(is_must(c) for c, _ in failing(feature, last["Round"])):
-        add_issue("MUST_PASS_FAILS", "test-set/rounds.md", "Verdict is READY but a case that must always pass fails.")
+        add_issue("MUST_PASS_FAILS", "evals/rounds.md", "Verdict is READY but a case that must always pass fails.")
     elif not met(feature, last["Round"]):
-        add_issue("BELOW_TARGET", "test-set/rounds.md", f"{last['Known cases']} known and {last['Held-back cases']} held-back cases pass. The target is {target(feature):.0%}.")
-    stated = re.findall(r"\d+ of \d+", ch.field(evidence, "Test results", "Test set"))[:2]
+        add_issue("BELOW_TARGET", "evals/rounds.md", f"{last['Known cases']} known and {last['Held-back cases']} held-back cases pass. The target is {target(feature):.0%}.")
+    stated = re.findall(r"\d+ of \d+", ch.field(evidence, "Test results", SECTION) or ch.field(evidence, "Test results", OLD_SECTION))[:2]
     if stated != ["{} of {}".format(*score(part)) for part in parts]:
-        add_issue("SCORE_NOT_STATED", "delivery-evidence.md", f"'- Test set:' in Test results must say {last['Known cases']} known cases and {last['Held-back cases']} held-back cases.")
+        add_issue("SCORE_NOT_STATED", "delivery-evidence.md", f"'- Evals:' in Test results must say {last['Known cases']} known cases and {last['Held-back cases']} held-back cases.")
 
 
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="action", required=True, metavar="ACTION")
-    for name, args in (("add", ("cases",)), ("run", ("repo?",)), ("mark", ("marks",)), ("page", ()), ("promptfoo", ("repo?",))):
+    for name, args in (("try", ("situations?",)), ("grade", ()), ("mark", ("marks",)), ("add", ("cases",)), ("run", ("repo?",)), ("promptfoo", ("repo?",))):
         s = sub.add_parser(name)
         for arg in ("feature", *args):
             s.add_argument(arg.rstrip("?"), nargs="?" if arg.endswith("?") else None)
+        if name == "grade":
+            s.add_argument("--file", action="store_true", help="Write the page to a file, for a person on another computer")
+            s.add_argument("--no-browser", action="store_true", help="Print the address and do not open it")
         if name == "add":
             s.add_argument("--by", help="The person who looked at the cases")
         if name == "run":
@@ -500,14 +524,17 @@ def main(argv):
             s.add_argument("--by", required=True, help="The person's name, or 'agent'")
     a = p.parse_args(argv)
     try:
-        if a.action == "add":
+        if a.action == "try":
+            grading.try_out(a.feature, read_csv(Path(a.situations)) if a.situations else ())
+            grading.report(a.feature)
+        elif a.action == "grade":
+            grading.write_page(a.feature) if a.file else grading.serve(a.feature, not a.no_browser)
+        elif a.action == "add":
             add(a.feature, a.cases, a.by)
         elif a.action == "run":
             run(a.feature, a.repo, a.change, max(1, a.times))
         elif a.action == "mark":
             mark(a.feature, a.marks, a.by)
-        elif a.action == "page":
-            page(a.feature)
         else:
             promptfoo(a.feature, a.repo)
     except Problem as why:
@@ -517,4 +544,6 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    import eval_pack  # the same module that grading.py uses, so that both know the same Problem
+
+    sys.exit(eval_pack.main(sys.argv[1:]))

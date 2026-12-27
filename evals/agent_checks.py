@@ -6,7 +6,8 @@ checks say whether an agent did its job on a known input:
 - research-agent: every input file is a source or named as not read, every
   source is used, and there are enough findings.
 - roadmap-agent: the backlog has real choices.
-- prototype-agent: real options, all compared and tried.
+- prototype-agent: real options, all compared, and tried on real situations
+  that wait for a person's grade.
 - spec-design-agent: a slice, and no gate file.
 - development-agent: evidence left PENDING for QA, every cited test exists,
   the tests pass, nothing merged, the default branch untouched.
@@ -24,6 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugins" / "agentic-pm" / "scripts"))
 import check_handoffs as ch  # noqa: E402
+import eval_pack  # noqa: E402
+import grading  # noqa: E402
 import sources  # noqa: E402
 
 MIN_FINDINGS = 3
@@ -69,8 +72,8 @@ def check_roadmap(feature_dir):
 MIN_OPTIONS = 2
 
 
-def check_prototype(feature_dir):
-    """Check an Option Assessment: real options, all compared and tried."""
+def check_prototype(feature_dir, live=False):
+    """Check an Option Assessment: real options, all compared and tried. In a live run nobody grades, so there are no grades."""
     feature_dir = Path(feature_dir)
     issues = [i for i in ch.check_feature(feature_dir)]
     text = (feature_dir / "option-assessment.md").read_text()
@@ -86,12 +89,23 @@ def check_prototype(feature_dir):
             issues.append(ch.Issue("OPTION_NOT_COMPARED", "option-assessment.md", f"{oid} is not in the Comparison table."))
         if f"**{oid}**" not in showed:
             issues.append(ch.Issue("OPTION_NOT_TRIED", "option-assessment.md", f"{oid} has no entry under 'What the prototypes showed'."))
+    rows = grading.rows_of(feature_dir)
+    if live and any(r["result"] for r in rows):
+        issues.append(ch.Issue("GRADED_BY_AGENT", "evals/prototype.csv", "Nobody graded in this run, but there are grades."))
+    if not 6 <= len({r["id"] for r in rows}) <= 10:
+        issues.append(ch.Issue("NOT_TRIED_ON_SITUATIONS", "evals/prototype.csv", "The prototypes did not run on 6 to 10 situations, so a person has nothing to grade."))
     return issues + own_judgment(text, "option-assessment.md", "Comparison", "Chosen option")
 
 
-def check_spec(feature_dir):
-    """Check a Product Slice, and that the agent left Gate A to the person."""
+def check_spec(feature_dir, evals=False):
+    """Check a Product Slice, and that the agent left Gate A to the person. evals: the cases are there too, from each graded situation."""
     issues = ch.check_feature(feature_dir)
+    if evals:
+        sources_of_cases = " ".join(c["from"] for c in eval_pack.cases(feature_dir, False))
+        if not all(re.search(rf"\b{p}\b", sources_of_cases) for p in {r["id"] for r in grading.rows_of(feature_dir) if r["result"]}):
+            issues.append(ch.Issue("GRADES_NOT_USED", "evals/cases.csv", "A graded situation is not in the cases."))
+        if not eval_pack.cases(feature_dir, True):
+            issues.append(ch.Issue("NO_CASES", "evals/cases.csv", "The slice needs evals, but there are no cases."))
     if (Path(feature_dir) / "gate-a-decision.md").exists():
         issues.append(ch.Issue("AGENT_WROTE_GATE", "gate-a-decision.md", "Only the gate command writes this file."))
     return issues

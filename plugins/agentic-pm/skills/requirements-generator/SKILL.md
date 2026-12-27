@@ -62,14 +62,15 @@ Product Lead's call: <the reason that the caller gives> (<name>, <YYYY-MM-DD>)
 - Do not add a need that the source does not have. Return each thing that you had to assume, so that the command can ask.
 - A small change is often one story. Keep every other section, in one or two lines each.
 
-## Test set
+## Evals
 
-- Ask for each output: is there one right answer? If yes for all, write `n/a: <reason>`, and the acceptance tests are enough.
-- AI answers, matches, rankings and files from outside always need a test set, because the input never looks the same twice.
+- Ask for each output: is there one right answer? If yes for all, and nobody graded what a prototype made, write `n/a: <reason>`: the acceptance tests are enough.
+- AI answers, matches, rankings and files from outside always need an eval pack, because the input never looks the same twice.
+- A person graded results of the prototype? Then take "Good means" and "Never" from "What good looks like" in the Option Assessment. Only add to them. A failed result of the chosen option shows what the build must do better: write a criterion, or put it under "Out of scope".
 - **Good means:** what a person who does this job would accept, in one sentence that two people would read the same way.
-- **Target:** what users need, so that it beats what they do today. Take it from a finding, or say that it is a guess. 100% is almost never right: put the cases that may not fail under "Never".
+- **Target:** what users need, so that it beats what they do today and what the prototype did. Take it from a finding, or say that it is a guess. 100% is almost never right: put the cases that may not fail under "Never".
 - **Never:** what does damage, such as a number that disappears without a warning.
-- **Judged by:** one person who does this job. The Product Lead if nobody is named.
+- **Judged by:** the person who graded the prototype, or one person who does this job. The Product Lead if nobody is named.
 
 ## Measurement
 

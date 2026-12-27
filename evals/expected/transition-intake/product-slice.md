@@ -107,7 +107,7 @@ Format: Quality + Target + Conditions + Measurement.
 - Completeness: 0 positions are lost under any readable input file, measured by comparing the lines with a position in the file with the stored positions.
 - Privacy: 0 tax IDs appear in emails and events under any request, measured by a test that searches both for the tax IDs of the request.
 
-## Test set
+## Evals
 
 Custodian files never look the same twice, so one test for each criterion does not say if real files work.
 

@@ -32,7 +32,7 @@ def build(tmp, plant=None):
     shutil.copytree(rounds.SAMPLE, feature, ignore=shutil.ignore_patterns("engineer"))
     for name in ("gate-a-decision.md", "delivery-evidence.md", FILE):
         shutil.copy(ENGINEER / name, feature)
-    shutil.copytree(ENGINEER / "test-set", feature / "test-set")
+    shutil.copytree(ENGINEER / "evals", feature / "evals", dirs_exist_ok=True)
     no_cache = shutil.ignore_patterns("__pycache__")
     shutil.copytree(ROOT / "sample-data" / "intake-app", repo, ignore=no_cache)
     rounds.git(repo, "init", "-q", "-b", "main")
@@ -45,7 +45,7 @@ def build(tmp, plant=None):
     rounds.git(repo, "add", "-A")
     rounds.git(repo, "commit", "-qm", "S-1 to S-3")
     head = rounds.git(repo, "rev-parse", "HEAD")
-    for name in ("delivery-evidence.md", FILE, "test-set/rounds.md"):
+    for name in ("delivery-evidence.md", FILE, "evals/rounds.md"):
         path = feature / name
         path.write_text(path.read_text(encoding="utf-8").replace(NO_COMMIT, head), encoding="utf-8")
     return feature, repo

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grade the results</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f6f4; --card: #fff; --text: #1d1d1f; --soft: #63636a; --line: #d9d9de; --pass: #1a7f4b; --fail: #c0392b; --here: #0969da; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161618; --card: #212124; --text: #ececf0; --soft: #a0a0a8; --line: #3a3a40; --pass: #4cc38a; --fail: #ff8577; --here: #6cb2ff; } }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1040px; padding: 24px 16px 64px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.25; }
+  h2 { margin: 0; font-size: 17px; }
+  h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
+  p { margin: 4px 0; }
+  .soft { color: var(--soft); }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 24px; }
+  progress { display: block; width: 100%; height: 6px; margin: 16px 0; accent-color: var(--pass); }
+  pre { margin: 0; max-height: 300px; padding: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.5 ui-monospace, monospace; }
+  #results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; margin-top: 20px; }
+  .result { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .result.here { border-color: var(--here); box-shadow: 0 0 0 1px var(--here); }
+  .result pre { flex: 1; background: var(--bg); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .between { justify-content: space-between; margin-top: 20px; }
+  button, .open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  .open { justify-content: center; }
+  .mark { flex: 1; justify-content: center; font-weight: 600; }
+  @media (hover: none) { .keys { display: none; } }
+  .mark.pass { color: var(--pass); border-color: var(--pass); } .mark.fail { color: var(--fail); border-color: var(--fail); }
+  .mark.pass[aria-pressed=true] { background: var(--pass); color: var(--card); } .mark.fail[aria-pressed=true] { background: var(--fail); color: var(--card); }
+  #done { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+  input, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; font: inherit; }
+  textarea { min-height: 88px; font: 14px/1.5 ui-monospace, monospace; }
+  label { font-size: 13px; font-weight: 600; color: var(--soft); }
+  :focus-visible { outline: 2px solid var(--here); outline-offset: 2px; }
+  details { margin-top: 24px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  summary { min-height: 28px; font-weight: 600; cursor: pointer; }
+  #say.problem { color: var(--fail); }
+  [hidden] { display: none !important; }
+</style>
+<div class="top">
+  <div>
+    <p class="soft" id="what"></p>
+    <h1>Would you accept this result?</h1>
+  </div>
+  <div id="who"><label for="name">Your name</label><input id="name" autocomplete="name"></div>
+</div>
+<p id="good"></p>
+<progress id="bar"></progress>
+<main>
+  <h2 id="which"></h2>
+  <h3>What goes in</h3><pre id="input"></pre>
+  <div id="wanted"><h3>A good result</h3><pre id="expected"></pre></div>
+  <div id="results"></div>
+  <div class="row between">
+    <div class="row"><button id="back">Back</button><button id="next">Next</button></div>
+    <p class="soft keys">Keys: P pass, F fail, arrows to move</p>
+  </div>
+  <details id="own">
+    <summary>Try your own example</summary>
+    <p class="soft">Take a real situation, and change the names and numbers. Each prototype runs on it.</p>
+    <label for="mine">What goes in</label><textarea id="mine"></textarea>
+    <div class="row" style="margin-top:10px"><button id="try">Run it</button></div>
+  </details>
+</main>
+<div class="row between"><p id="say" role="status"></p><button id="done"></button></div>
+<template>
+  <section class="result">
+    <h2></h2>
+    <pre></pre>
+    <a class="open" target="_blank" rel="noopener">Open it and try this</a>
+    <div class="row"><button class="mark pass">Pass</button><button class="mark fail">Fail</button></div>
+    <input aria-label="Why, in your words" placeholder="Why? In your words">
+  </section>
+</template>
+<script>
+let data = {/*DATA*/};
+const $ = id => document.getElementById(id), key = `agentic-pm:${data.feature}:${data.what}`;
+const memory = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* it then stays on this page only */ } } };
+let at = 0, here = 0, busy = Promise.resolve();
+const results = () => data.items.flatMap(item => item.results.map(result => ({ item, result })));
+const item = () => data.items[at];
+
+if (!data.live) {  // the grades stay in the browser until the person saves the file
+  const kept = JSON.parse(memory.get(key) || "{}");
+  for (const { item, result } of results()) Object.assign(result, kept[item.id + result.option]);
+}
+$("name").value = memory.get("agentic-pm:name") || "";
+$("name").oninput = () => memory.set("agentic-pm:name", $("name").value);
+$("who").hidden = !data.live;
+$("own").hidden = !(data.live && data.own);
+$("what").textContent = `${data.feature}: ${data.what}`;
+$("good").textContent = data.good && `Good means: ${data.good}`;
+$("done").textContent = data.live ? "Done" : "Save my grades";
+
+function say(text, problem) { $("say").textContent = text; $("say").classList.toggle("problem", !!problem); }
+async function send(action, body) {
+  const answer = await fetch(action, { method: "POST", body: JSON.stringify({ by: $("name").value, ...body }) }).catch(() => null);
+  const said = answer ? await answer.json() : { problem: "The page is closed. Ask Claude to open it again." };
+  if (said.problem) { say(said.problem, true); throw new Error(said.problem); }
+  return said;
+}
+function named() {
+  if (!data.live || $("name").value.trim()) return true;
+  say("Write your name first. It stands beside your grades.", true);
+  $("name").focus();
+  return false;
+}
+function keep(result) {
+  if (!data.live) return memory.set(key, JSON.stringify(Object.fromEntries(results().map(({ item, result }) => [item.id + result.option, { result: result.result, note: result.note }]))));
+  const body = { id: item().id, option: result.option, result: result.result, note: result.note };
+  busy = busy.then(() => send("grade", body)).catch(() => {});
+}
+function show() {
+  const now = item();
+  $("which").textContent = `${at + 1} of ${data.items.length}: ${now.about}`;
+  $("input").textContent = now.input || "(empty)";
+  $("wanted").hidden = !now.good;
+  $("expected").textContent = now.good;
+  $("results").replaceChildren(...now.results.map((result, n) => {
+    const card = document.querySelector("template").content.cloneNode(true).firstElementChild, find = s => card.querySelector(s);
+    card.classList.toggle("here", n === here && now.results.length > 1);
+    card.onfocusin = () => { here = n; document.querySelectorAll(".result").forEach((c, i) => c.classList.toggle("here", i === n && now.results.length > 1)); };
+    find("h2").textContent = result.name;
+    find("pre").textContent = result.output || "(nothing)";
+    find("pre").hidden = !!result.open && !result.output;
+    find("a").hidden = !(result.open && data.live);
+    if (result.open) find("a").href = result.open;
+    find("input").value = result.note || "";
+    find("input").onchange = e => { result.note = e.target.value; if (result.result) keep(result); };
+    find("input").onkeydown = e => { if (e.key === "Enter" && result.result) { e.target.blur(); move(); } };
+    for (const mark of ["pass", "fail"]) {
+      find(`.${mark}`).setAttribute("aria-pressed", result.result === mark);
+      find(`.${mark}`).onclick = () => { here = n; grade(mark); };
+    }
+    return card;
+  }));
+  $("back").disabled = at === 0;
+  $("next").disabled = at === data.items.length - 1;
+  count();
+}
+function count() {
+  const all = results(), graded = all.filter(r => r.result.result).length;
+  $("bar").max = all.length;
+  $("bar").value = graded;
+  $("done").disabled = !graded;
+  say(graded === all.length ? "You graded every result." : `${graded} of ${all.length} graded`);
+}
+function grade(mark) {
+  if (!named()) return;
+  const result = item().results[here];
+  result.result = mark;
+  keep(result);
+  show();
+  if (mark === "fail" && !result.note) $("results").children[here].querySelector("input").focus();
+  else move();
+}
+function move() {  // to the next result without a grade: here first, then in the next situation
+  const open = item().results.findIndex(r => !r.result);
+  if (open >= 0) { here = open; show(); } else go(1);
+}
+function go(step) {
+  const to = Math.min(Math.max(at + step, 0), data.items.length - 1);
+  if (to !== at) { at = to; here = Math.max(item().results.findIndex(r => !r.result), 0); }
+  show();
+}
+$("back").onclick = () => go(-1);
+$("next").onclick = () => go(1);
+document.onkeydown = e => {
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const act = { p: () => grade("pass"), f: () => grade("fail"), ArrowLeft: () => go(-1), ArrowRight: () => go(1) }[e.key];
+  if (act) { e.preventDefault(); act(); }
+};
+$("try").onclick = async () => {
+  if (!named() || !$("mine").value.trim()) return;
+  $("try").disabled = true;
+  say("Running it...");
+  try {
+    await busy;
+    const text = $("mine").value.trim();
+    data = await send("try", { input: text });
+    at = data.items.findIndex(i => i.input === text);
+    here = 0;
+    $("mine").value = "";
+    show();
+    scrollTo({ top: 0 });
+  } catch { /* the message says why */ }
+  $("try").disabled = false;
+};
+$("done").onclick = async () => {
+  if (data.live) {
+    try { await busy; await send("done", {}); } catch { return; }
+    document.querySelector("main").hidden = $("done").hidden = $("who").hidden = $("good").hidden = true;
+    document.querySelector("h1").textContent = "Thank you. Your grades are saved.";
+    return say("Go back to Claude. You can close this page.");
+  }
+  const cell = text => `"${String(text || "").replaceAll('"', '""')}"`;
+  const lines = results().filter(({ result }) => result.result).map(({ item, result }) => [item.id, result.option, result.result, result.note].map(cell).join(","));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["case,option,result,note\n" + lines.join("\n") + "\n"], { type: "text/csv" }));
+  link.download = `${data.feature}-grades.csv`;
+  link.click();
+  say(`Saved as ${link.download}. Send it back, with your name.`);
+};
+here = Math.max(item().results.findIndex(r => !r.result), 0);
+show();
+if (data.live && !$("name").value) $("name").focus();
+</script>
+</html>

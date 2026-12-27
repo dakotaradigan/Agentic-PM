@@ -12,7 +12,7 @@
 
 - {{Suite}}: {{passed}} passed, {{failed}} failed, at commit {{short commit}}
 - Acceptance criteria: {{n}} of {{n}} pass
-- Test set: {{the scores from the delivery evidence, which cases still fail, and what we tried and undid. Leave this line out if there is no test set}}
+- Evals: {{the scores from the delivery evidence, which cases still fail, and what we tried and undid. Leave this line out if there is no eval pack}}
 
 ## Company skills
 

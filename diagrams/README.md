@@ -28,11 +28,12 @@ flowchart LR
 
     R -- "Evidence Pack" --> RM
     RM -- "Outcome Contract" --> P
-    P -- "Option Assessment" --> S
+    P -- "Results on real situations" --> YOU{{"You grade<br/>pass or fail, and why"}}
+    YOU -- "Option Assessment,<br/>what good looks like" --> S
     SP(["Ready spec or small change"]) -. "short path" .-> S
-    S -- "Product Slice" --> GA{{"Gate A<br/>Product Lead says go"}}
+    S -- "Product Slice, eval pack" --> GA{{"Gate A<br/>Product Lead says go"}}
     GA -- "GO" --> D
-    D -- "Local branch, tests" --> Q
+    D -- "Local branch, tests, eval scores" --> Q
     Q -- "Delivery evidence" --> GB{{"Gate B<br/>Do engineers get it?<br/>Product Lead decides"}}
     GB -- "HAND-OFF" --> ENG
     GB -- "ANOTHER-ROUND" --> D
@@ -89,7 +90,7 @@ Scoring that shrinks the funnel:
 stateDiagram-v2
     [*] --> sensed: research-agent writes Evidence Pack
     sensed --> framed: roadmap-agent writes Outcome Contract
-    framed --> compared: prototype-agent writes Option Assessment (Chosen O-n)
+    framed --> compared: prototype-agent writes Option Assessment, a person grades and confirms O-n
     compared --> defined: spec-design-agent writes Product Slice
     [*] --> defined: short path, from a ready spec or a small change
     defined --> gate_a: Decision PENDING
@@ -126,10 +127,12 @@ Only a person moves a gate out of PENDING. Agents never write a gate file, and n
 ```mermaid
 flowchart TB
     E["Evidence Pack<br/>E-1, E-2 ... each with a proof from its source"] --> OC["Outcome Contract<br/>KPI-n, G-n, scored backlog citing E-n"]
-    OC --> OA["Option Assessment<br/>O-n scored, Chosen: O-n"]
+    OC --> OA["Option Assessment<br/>O-n scored, Chosen: O-n<br/>P-n graded by a person"]
     OA --> PS["Product Slice<br/>S-n traces to KPI-n and E-n"]
+    OA --> EP["Eval pack<br/>every graded P-n is a case"]
+    EP --> GA
     PS --> GA["Gate A decision<br/>same O-n, signed by a person, GO for this version"]
-    GA --> DE["Delivery evidence<br/>a result for every S-n, READY only if all pass, at a named commit"]
+    GA --> DE["Delivery evidence<br/>a result for every S-n, READY only if all pass<br/>and the eval score reaches the target, at a named commit"]
     DE --> GB["Gate B decision<br/>signed by a person, HAND-OFF"]
     GB --> EH["Engineering handoff<br/>the same commit, PR text, engineers' answer"]
     EH --> MB["Metrics baseline of the next cycle<br/>a result for every KPI-n and G-n"]

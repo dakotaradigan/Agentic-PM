@@ -10,7 +10,7 @@ user-invocable: true
 Print this guide as it is. Then offer `/agentic-pm:start`.
 
 ```
-Agentic-PM 3.0.0-beta.1
+Agentic-PM 3.0.0-beta.2
 Agents research, build and test. Your team decides. Engineers push and go live.
 
 NEW HERE?  Run /agentic-pm:start. It always knows the next step.
@@ -20,9 +20,10 @@ THE STEPS, IN ORDER                                        WRITES
   1  /agentic-pm:research    Read your files and the web   Evidence Pack
   2  /agentic-pm:roadmap     Set KPIs, score the backlog   Outcome Contract
   3  /agentic-pm:prototype   Try 2 to 4 options            Option Assessment
-  4  /agentic-pm:spec        Write stories and design      Product Slice
+  ◆  You grade the results: pass or fail, and why          What good looks like
+  4  /agentic-pm:spec        Write stories and evals       Product Slice, eval pack
   ◆  /agentic-pm:gate-a      You decide: GO, REWORK, NO-GO
-  5  /agentic-pm:develop     Build it, improve in rounds   Code, tests, scores
+  5  /agentic-pm:develop     Build it, climb on the evals  Code, tests, scores
   6  /agentic-pm:qa          Check it for production       Delivery evidence, score
   ◆  /agentic-pm:gate-b      You decide: HAND-OFF, ANOTHER-ROUND, PIVOT, STOP
   7  /agentic-pm:handoff     Pack the branch               PR text, handoff file
@@ -40,6 +41,10 @@ ANY TIME
   /agentic-pm:roadmap  Without a feature: now, next and later for all of them
   /agentic-pm:setup    Use your company's own skills and data
 
+EVALS
+  Your grades of the prototype are the first cases. The spec adds more, and a target.
+  The build then gets better in rounds. A change stays only if the score goes up.
+
 WHO DECIDES
   Product Lead   steps 0, 1, 2, 3, both gates and the result
   Architect      step 4
@@ -47,7 +52,7 @@ WHO DECIDES
   One person can hold all three lanes.
 
 SAFETY
-  Agents never decide a gate, and never push, merge or deploy.
+  Agents never decide a gate, never grade for you, and never push, merge or deploy.
   A finding without a proof does not pass. A GO is for one version of the files.
 
 FILES

@@ -63,11 +63,11 @@ Format: Quality + Target + Conditions + Measurement.
 
 - {{Quality}}: {{Target}} under {{Conditions}}, measured by {{Measurement}}.
 
-## Test set
+## Evals
 
 {{If each criterion has one right answer, write "n/a: <reason>" and no lines. Else say what a good output is. AI answers, matches and files from outside always need this.}}
 
-- Good means: {{what a person who does this job would accept}}
+- Good means: {{what a person who does this job would accept. Take it from "What good looks like" in the Option Assessment}}
 - Target: {{the share of the test cases that must pass, for example 90%}}
 - Never: {{what may not happen in any case}}
 - Judged by: {{the person who says if an output is good: who does this job, else the Product Lead}}
