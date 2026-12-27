@@ -36,7 +36,7 @@ One row for every acceptance criterion in the Product Slice.
 ## Test results
 
 - Unit (`python3 -m unittest discover -s tests -t .`): 19 passed, 0 failed
-- Test set: pending
+- Evals: pending
 - Switch off: the old behavior stays (test_switch_off_keeps_the_old_behavior)
 - NFR speed: 5,000 positions read in less than 1 second (test_nfr_5000_positions_read_in_30_seconds)
 - NFR completeness: no row lost, also with an unknown or empty symbol (test_nfr_no_row_lost)

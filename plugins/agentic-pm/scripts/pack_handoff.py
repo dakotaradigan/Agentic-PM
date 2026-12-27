@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 import check_handoffs as ch
+import eval_pack
 import production_checks
 
 
@@ -65,9 +66,10 @@ def pack(feature, repo, base=None):
     checks = feature / production_checks.FILE
     score = [ch.field(ch.read(checks), "Build", "Score")] if checks.is_file() else []
     score += [f"open: {row['ID']} {row['What must be true']}: {row['Proof or reason']} ({row['Owner']})" for row in production_checks.open_checks(ch.read(checks))] if score else []
-    if (feature / "test-set").is_dir():
-        shutil.copytree(feature / "test-set", feature / "handoff" / "test-set", dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns("review.html", "new.csv", "marks.csv", "promptfooconfig.json"))
+    evals = eval_pack.folder(feature, False)
+    if evals.is_dir():
+        shutil.copytree(evals, feature / "handoff" / "evals", dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("grade.html", "review.html", "new.csv", "marks.csv", "situations.csv", "promptfooconfig.json"))
     branch, commit = (ch.field(evidence, "Build", label).strip("`") for label in ("Branch", "Commit"))
     if branch.lower().startswith("n/a"):
         return {"repository": branch, "branch": branch, "commit": commit, "base": "n/a: no repository", "bundle": "n/a: no repository",

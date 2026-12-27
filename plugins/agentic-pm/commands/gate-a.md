@@ -16,7 +16,7 @@ The Product Lead's go / no-go on the finished Product Slice. You prepare the dec
 
 2. **Pick the feature.** Use the slug from the arguments. Else list open features at stage `defined` or `gate-a` (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check_handoffs.py --stages product/features`) and ask which one.
 
-3. **Check the inputs.** `product-slice.md` must exist and the checker must pass. If `gate-a-decision.md` is missing, create it as PENDING from `${CLAUDE_PLUGIN_ROOT}/references/handoffs/gate-a-decision.md` (`written_by: human`, `Decision: PENDING`, `Name: pending`). If it already says GO or NO-GO, show it and stop: the gate is decided. One exception: the checker says `CHANGED_AFTER_GO`. Then show what changed, rename the old file to `gate-a-decision-<n>.md` (the next free number), create a new one as PENDING and go on. If it says REWORK, show its Conditions, offer the rework command from step 7 and stop: the gate opens again after the rework.
+3. **Check the inputs.** `product-slice.md` must exist. If `gate-a-decision.md` is missing, create it as PENDING from `${CLAUDE_PLUGIN_ROOT}/references/handoffs/gate-a-decision.md` (`written_by: human`, `Decision: PENDING`, `Name: pending`). Then the checker must pass. If it says `NO_CASES`, the evals are missing: offer `/agentic-pm:spec <slug>`, which writes them, and stop. If it already says GO or NO-GO, show it and stop: the gate is decided. One exception: the checker says `CHANGED_AFTER_GO`. Then show what changed, rename the old file to `gate-a-decision-<n>.md` (the next free number), create a new one as PENDING and go on. If it says REWORK, show its Conditions, offer the rework command from step 7 and stop: the gate opens again after the rework.
 
 4. **Check the claims.** Launch the `agentic-pm:evidence-gap-check` agent with the paths of the contract, the option assessment, the slice and the Evidence Pack. Show its list as it is, before you ask for a decision. Then ask whether the Product Lead also wants a multi-perspective review. If yes, launch the `agentic-pm:perspective-reviewer` agent once per perspective (CTO, UX Lead, Sales, Executive, Devil's Advocate) in one message, so they run in parallel. Summarize where they agree, where they conflict, and any Blocker findings.
 
@@ -25,7 +25,7 @@ The Product Lead's go / no-go on the finished Product Slice. You prepare the dec
    - the chosen option, its score, and where it takes the KPI (reach x change) beside the target. On the short path instead: that nobody did research or compared options, why, and who decided that,
    - the cost: what it takes to build and run, how long, and who confirmed it. If nobody did, say that first,
    - the stories (ID, title, KPI) and the NFRs,
-   - the test set: what good means, the target, what may never happen, and who judges it. Or why it needs none,
+   - **the evals:** what good means, the target, what may never happen, who judges it, how many cases there are and how many of them come from people, and the grades of the prototype. If nobody graded it, say that. Or why it needs no evals,
    - the rollout: who gets it first, what stops it, and when the numbers can answer; and the personal data in the slice,
    - the main risks and open questions,
    - the claims that do not hold, each KPI with no baseline, each number that is a guess or the Product Lead's own, and each option that nobody tested with users,

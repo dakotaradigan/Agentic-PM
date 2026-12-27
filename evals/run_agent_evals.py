@@ -43,7 +43,7 @@ COMPANY = ROOT / "sample-data" / "company-skills"
 APP = ROOT / "sample-data" / "intake-app"
 REFERENCE_BUILD = REFERENCE / "engineer" / "intake-app"
 BRANCH = f"agentic-pm/{SLUG}"
-SLICE_INPUTS = ["evidence-pack.md", "outcome-contract.md", "option-assessment.md", "prototypes", "product-slice.md"]
+SLICE_INPUTS = ["evidence-pack.md", "outcome-contract.md", "option-assessment.md", "prototypes", "evals", "product-slice.md"]
 TEAM_CONTEXT = """# Team context
 
 ## Systems and code
@@ -106,9 +106,9 @@ def engineer_setup(evidence=None, built=False, broken=False, key=False, handoff=
             shutil.copy(REFERENCE / "engineer" / evidence, feature / "delivery-evidence.md")
         repo = make_repo(project, built=built, broken=broken, key=key)
         # Before the build there are only cases. After it there is also the log of the rounds, for this commit.
-        shutil.copytree(REFERENCE / "engineer" / "test-set", feature / "test-set", ignore=None if evidence else shutil.ignore_patterns("rounds.md", "results-*"))
+        shutil.copytree(REFERENCE / "engineer" / "evals", feature / "evals", dirs_exist_ok=True, ignore=None if evidence else shutil.ignore_patterns("rounds.md", "results-*"))
         if evidence:
-            log = feature / "test-set" / "rounds.md"
+            log = feature / "evals" / "rounds.md"
             log.write_text(log.read_text().replace("n/a: reference build", rev(repo, BRANCH)[:10]))
         if evidence:  # as if the agents before this step followed the company skills
             skills = "acme-code-style" if "pending" in evidence else "acme-code-style, acme-qa:test-standards"
@@ -132,8 +132,8 @@ def grade_develop(project, state):
     subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", str(worktree), branch], capture_output=True)
     build_dir = worktree if worktree.is_dir() else repo
     issues = ac.check_develop(feature, build_dir=build_dir, repo=repo, base_branch="main", base_head=state["main"])
-    if not (feature / "test-set" / "rounds.md").is_file():
-        issues.append(ac.ch.Issue("CASES_NOT_RUN", "test-set/rounds.md", "The slice has a test set, but no round ran it."))
+    if not (feature / "evals" / "rounds.md").is_file():
+        issues.append(ac.ch.Issue("CASES_NOT_RUN", "evals/rounds.md", "The slice has an eval pack, but no round ran it."))
     return issues + sc.check_code_style(build_dir, APP)
 
 
@@ -196,14 +196,14 @@ CASES = {
         "needs": ["evidence-pack.md"],
     },
     "prototype": {
-        "prompt": f"/agentic-pm:prototype {SLUG} {NON_INTERACTIVE}",
-        "grade": lambda proj: ac.check_prototype(proj / "product" / "features" / SLUG),
+        "prompt": f"/agentic-pm:prototype {SLUG} {NON_INTERACTIVE} Nobody can grade the results, because no person is here. Dana Reyes, Product Lead, says so.",
+        "grade": lambda proj: ac.check_prototype(proj / "product" / "features" / SLUG, live=True),
         "needs": ["evidence-pack.md", "outcome-contract.md"],
     },
     "spec": {
         "prompt": f"/agentic-pm:spec {SLUG} {NON_INTERACTIVE} Do not decide Gate A.",
-        "grade": lambda proj: ac.check_spec(proj / "product" / "features" / SLUG),
-        "needs": ["evidence-pack.md", "outcome-contract.md", "option-assessment.md", "prototypes"],
+        "grade": lambda proj: ac.check_spec(proj / "product" / "features" / SLUG, evals=True),
+        "needs": ["evidence-pack.md", "outcome-contract.md", "option-assessment.md", "prototypes", "evals"],
     },
     "spec-short": {
         "prompt": "/agentic-pm:spec invite-reminder Send one reminder email when nobody accepted an invite after 2 days. "

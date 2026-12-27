@@ -1,10 +1,11 @@
-# Test set: transition-intake
+# Eval pack: transition-intake
 
 - Cases: 41. 25 come from people and research, 16 are made up.
 - Held back: 13. The development agent sees only the other 28.
 - Target: 90% of the known cases and of the held-back cases. 10 cases must always pass.
 - Checked by: Transition analyst (sample)
-- Outputs read by a person: n/a: a script can check every case
+- The prototypes, graded by a person: O-1 4 of 8, O-2 4 of 8 results are good.
+- Outputs of the build, graded by a person: n/a: a script can check every case
 
 ## Rounds
 

@@ -20,6 +20,15 @@ status: {{draft | handed-off}}
 - **O-1** {{what we learned}}. {{"Not tested with users yet. Plan: prototypes/test-plan.md", or "Notes: prototypes/o-1-name/test-notes.md"}}
 - **O-2** {{...}}
 
+## What good looks like
+
+{{A person grades the results of the prototypes, and /agentic-pm:prototype fills this in. Until then, write "pending" on each line. If nobody can grade, only one line: "Not graded: <why> (<name>, <YYYY-MM-DD>)".}}
+
+- Good means: {{what a good result always does, from the reasons that the person gave}}
+- Never: {{what may not happen in any result}}
+- Grades: {{O-1 6 of 8, O-2 3 of 8}}
+- Graded by: {{name, YYYY-MM-DD}}
+
 ## Comparison
 
 | Option | Reach | Value | Confidence | Cost | Time to market | Score | Main risk |

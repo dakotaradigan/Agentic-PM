@@ -4,7 +4,7 @@ Agents research, build and test. Your team decides. Engineers push and go live.
 
 Agentic-PM is a Claude Code plugin for agentic product management in any domain. Seven agents work in three lanes. Each lane belongs to the person who decides: Product Lead, Architect, Engineer. Agents hand work to each other through files. Two human gates control what gets built (Gate A, on the finished Product Slice) and what engineers get (Gate B, on the finished build). Agents never sign a gate, and never push, merge or deploy.
 
-> **Version 3.0.0-beta.1.** The plugin ends in a finished branch for engineers and later asks if the KPIs moved. Its agents can follow your company's own skills, and it refuses product work without proof. It tests a build on many cases, improves it in rounds, and checks it for production. See the [changelog](CHANGELOG.md).
+> **Version 3.0.0-beta.2.** You grade the first prototypes, and your grades become the evals that the build climbs on. The plugin ends in a finished branch for engineers, checked for production, and later asks if the KPIs moved. Its agents can follow your company's own skills, and it refuses product work without proof. See the [changelog](CHANGELOG.md).
 
 ## How it works
 
@@ -12,12 +12,13 @@ Agentic-PM is a Claude Code plugin for agentic product management in any domain.
 flowchart LR
     R["Research agent"] -- "Evidence Pack" --> RM["Roadmap agent"]
     SP(["Ready spec or small change"]) -. "short path" .-> S
-    RM -- "Outcome Contract" --> P["Prototype agent"]
-    P -- "Option Assessment" --> S["Spec & design agent"]
-    S -- "Product Slice" --> GA{{"Gate A"}}
+    RM -- "Spec part 1: goal" --> P["Prototype agent"]
+    P -- "Results" --> YOU{{"You grade"}}
+    YOU -- "EVALS: the first ones" --> S["Spec & design agent"]
+    S -- "Spec part 2: plan<br/>EVALS: cases and target" --> GA{{"Gate A"}}
     GA -- "GO" --> D["Development agent"]
-    D -- "Local branch" --> Q["QA agent"]
-    Q -- "Delivery evidence" --> GB{{"Gate B"}}
+    D -- "Local branch<br/>EVALS: score" --> Q["QA agent"]
+    Q -- "Delivery evidence<br/>EVALS: at target" --> GB{{"Gate B"}}
     GB -- "ANOTHER-ROUND" --> D
     GB -- "HAND-OFF" --> ENG(["Engineers push, review, go live"])
     ENG -- "New metrics" --> A["Analytics agent"]
@@ -32,13 +33,13 @@ More diagrams: [diagrams/README.md](../../diagrams/README.md).
 |---------|--------------|
 | `/agentic-pm:start` | Start here. Finds the next step for each feature. |
 | `/agentic-pm:setup` | Let the agents use your company's own skills and data. |
-| `/agentic-pm:status` | Funnel view plus a check of every handoff file. With a feature: one page about it, to share. |
+| `/agentic-pm:status` | All features with their stage and eval score, plus a check of every handoff file. With a feature: one page about it, to share. |
 | `/agentic-pm:research` | Product Lead: build a feature's Evidence Pack from your files and the web. |
-| `/agentic-pm:roadmap` | Product Lead: KPIs, a scored backlog and the Outcome Contract. Without a feature: now, next and later for all of them. |
-| `/agentic-pm:prototype` | Product Lead: prototype and score options, record the chosen one. |
-| `/agentic-pm:spec` | Architect: write the Product Slice, ready for Gate A. Also starts from a ready spec or a small change. |
+| `/agentic-pm:roadmap` | Product Lead: KPIs, a scored backlog and the Outcome Contract, part 1 of the spec. Without a feature: now, next and later for all of them. |
+| `/agentic-pm:prototype` | Product Lead: prototype each option, grade the results, record the chosen one. |
+| `/agentic-pm:spec` | Architect: write the Product Slice, part 2 of the spec, and the eval pack, ready for Gate A. Also starts from a ready spec or a small change. |
 | `/agentic-pm:gate-a` | Product Lead: decide GO, NO-GO or REWORK on the slice. |
-| `/agentic-pm:develop` | Engineer: build the slice on a local branch, behind a switch, with tests. Then improve it in rounds against a test set. |
+| `/agentic-pm:develop` | Engineer: build the slice on a local branch, behind a switch, with tests. Then improve it in rounds against the eval pack. |
 | `/agentic-pm:qa` | Engineer: verify every acceptance criterion, do the production checks, give READY or HOLD. |
 | `/agentic-pm:gate-b` | Product Lead: decide HAND-OFF, ANOTHER-ROUND, PIVOT or STOP on the finished build. |
 | `/agentic-pm:handoff` | Engineer: pack the branch, write the PR text, and later record what the engineers said and when users got it. |
@@ -96,6 +97,7 @@ An example: [`evals/expected/summary.md`](../../evals/expected/summary.md).
 The scores give an order. They do not decide. You do, at these points:
 
 - **The KPIs, the reach and the change.** `/agentic-pm:roadmap` says in plain words what the pick stands on, and asks if it fits what you know. Your own number needs no finding. The file marks it "Product Lead", so nobody takes it for data.
+- **What good looks like.** You grade what the prototypes make. Your reasons become the target, the "never" and the first cases for the build.
 - **Another pick.** Choose an item with a lower score when you have a reason that no score has, such as compliance or strategy. The file keeps your reason, your name and the date.
 - **The cost.** The spec estimates it again and asks for a person who knows the code. Gate A shows the cost, and says so if nobody confirmed it.
 - **The result.** A merge does not close a feature. When the KPIs can answer, `/agentic-pm:start` asks if they moved. Then you say if the work is done or goes on.
@@ -110,14 +112,34 @@ Run `/agentic-pm:roadmap` without a feature. It puts your open features, and the
 
 An example: [`evals/expected/roadmap.md`](../../evals/expected/roadmap.md).
 
-## A test set, and rounds that make the build better
+## The spec has two parts
 
-Some outputs are not simply right or wrong: AI answers, matches, or files from outside. For these, the spec sets a target, such as "90% of the cases". `/agentic-pm:develop` then does four things:
+A full spec before the prototype is a guess in detail. No spec at all gives you a demo with no goal. So it comes in two parts:
 
-1. **Write the cases.** The QA agent writes 20 to 50 cases from your research, and made-up ones for what the research does not cover. You add cases from your own work.
-2. **Hold some back.** One case in three is hidden from the agent that builds. A change that only fits the known cases shows up there.
-3. **Improve in rounds.** Each round makes one change, runs all cases again, and keeps the change only if it helps. Else it is undone. It stops at the target, or after three rounds.
-4. **Let a person read.** When no script can say if an output is good, you read outputs on a simple page and press P or F. Your mark wins over the agent's.
+| Part | When | What it says | File |
+|------|------|--------------|------|
+| 1. Goal | Before the prototype | The outcome, the KPIs, what must not get worse, and the feature that you picked | `outcome-contract.md` |
+| 2. Plan | After you grade | Stories, acceptance criteria, design, evals, rollout and cost | `product-slice.md` |
+
+Gate A approves both. If one of them changes later, Gate A opens again.
+
+## Evals: you say what good looks like
+
+Nobody can write down what good looks like before they see something. So you see something first.
+
+**1. Prototype.** `/agentic-pm:prototype` builds a quick version of each option and runs it on 6 to 10 real situations from your research.
+
+**2. You grade.** Choose how:
+
+- **On your computer.** A page opens in your browser. It shows what goes in and what each prototype made of it. Press P or F, and say why. Try your own examples too. The page runs on your computer only, and saves each grade at once.
+- **In the chat.** You get one situation at a time.
+- **Somebody else.** Send the page as a file to the person who does this job every day.
+
+Not good enough yet? The agent makes the prototype better, and you grade only what changed. In the sample, both options got 4 of 8 right. The grades still settled it, because of the reasons: one says when it cannot read a file, the other shows wrong numbers that look right.
+
+**3. Eval pack.** `/agentic-pm:spec` takes "good" and "never" from your reasons and sets a target, such as "90% of the cases". Each situation that you graded becomes a case. The QA agent adds more from your research, 20 to 50 in all, and you add your own. One case in three is hidden from the agent that builds. You see all this at Gate A, before any code.
+
+**4. Climb.** `/agentic-pm:develop` improves the build in rounds. Each round makes one change, runs all cases again, and keeps the change only if it helps. Else it is undone. It stops at the target, or after three rounds. When no script can say if an output is good, you grade on the same page, and your mark wins over the agent's.
 
 The log of the sample feature, with one bad change that was undone:
 
@@ -128,7 +150,7 @@ The log of the sample feature, with one bad change that was undone:
 | 2 | Leave out symbols that we do not know | 23 of 28 | 10 of 13 | Undo: a case that must always pass fails |
 | 3 | Leave out the lines with a total | 26 of 28 | 13 of 13 | Keep |
 
-Gate B shows the scores and what still fails. Engineers get the test set with the branch. All files: [`evals/expected/transition-intake/engineer/test-set/`](../../evals/expected/transition-intake/engineer/test-set/rounds.md).
+A simple feature, where each criterion has one right answer, needs no eval pack. The spec then says why. Gate B shows the scores and what still fails. Engineers get the eval pack with the branch. All files: the [graded prototypes](../../evals/expected/transition-intake/evals/prototype.csv) and the [rounds](../../evals/expected/transition-intake/engineer/evals/rounds.md).
 
 **Tools that you already use.** None is needed, and the agents know how to use these:
 
@@ -150,7 +172,7 @@ Engineers should only have to review and push. So `/agentic-pm:qa` does 18 check
 | Area | What it checks |
 |------|----------------|
 | Function | Every acceptance criterion and the full test suite |
-| AI quality | The target of the test set, and the cases that must always pass |
+| AI quality | The target of the eval pack, and the cases that must always pass |
 | Security | Keys in the code, new packages, access, bad input, personal data |
 | Load | The expected volume, with made-up data |
 | Operations | Errors that someone can see, the KPI records, an alert |
@@ -223,10 +245,10 @@ An agent can write a page that looks complete and says nothing. So a script chec
 
 - **No proof, no finding.** Each finding has the exact words or a computed number from its source. The script looks each one up again. Every input is a source, or the pack says why not.
 - **Numbers, not wishes.** A KPI has a baseline, a target and a date. A score says who an item reaches, from which finding, and how far it moves the KPI. It is never more certain than its evidence. When two scores are close, the file has to say so. A person can pick against the score, with a reason and a name.
-- **Something to try, something to test.** Each option has a prototype, and notes from a user test or a plan for one. Each criterion says "Given, when, then".
+- **Something to try, something to test.** Each option has a prototype, and notes from a user test or a plan for one. A person graded what the prototypes make, or says why not. An agent cannot grade. Each criterion says "Given, when, then".
 - **Ready for the go-live.** The spec says which event records each KPI and guardrail, what happens to personal data, who gets the feature first, and which number stops it. It also has a cost, the same one that the score uses.
 - **No result from one good week.** A target is met or missed only when the whole range of the number is on one side of it. Else the answer is "too early".
-- **No READY below the target.** If the spec asks for a test set, the score must reach the target, on the commit that QA checked. A case that must always pass cannot fail. If an agent judged the outputs, a person read some of them too.
+- **No READY below the target.** If the spec has evals, every situation that a person graded is a case, and the score must reach the target, on the commit that QA checked. A case that must always pass cannot fail. If an agent judged the outputs, a person read some of them too.
 - **No pass without a proof.** A production check names the test, or the command and what it showed. "Looks good" is refused, and so is a score that the table does not have.
 - **A GO is for one version.** If the contract, the option or the slice changes after a GO, Gate A opens again.
 
@@ -234,7 +256,7 @@ A script cannot say if an idea is good. Before Gate A, a reviewer agent checks e
 
 ## Safety: agents never push, merge, deploy or decide a gate
 
-- **A block, not only a rule.** The plugin has a [hook](https://code.claude.com/docs/en/hooks) that checks each shell command and file change of its agents. It stops the usual push, pull request, merge, publish and deploy commands, and a change to a gate file. It also covers a helper that one of them starts. And it keeps the held-back test cases away from the agent that builds. It does not change what you, Claude in your main session or other plugins can do.
+- **A block, not only a rule.** The plugin has a [hook](https://code.claude.com/docs/en/hooks) that checks each shell command and file change of its agents. It stops the usual push, pull request, merge, publish and deploy commands, and a change to a gate file. It also covers a helper that one of them starts. It keeps the held-back test cases away from the agent that builds, and stops an agent that wants to grade in your name. It does not change what you, Claude in your main session or other plugins can do.
 - **No key leaves with the branch.** `/agentic-pm:handoff` looks for passwords and keys in the new code, and refuses to pack a branch that has one. It knows the common kinds. Your company's scanner knows more.
 - **It cannot know every script.** Do not give the agents production passwords or keys.
 - **Nothing is live after a merge.** The feature switch is off by default.

@@ -1,0 +1,59 @@
+id,option,about,from,input,output,result,by,note
+P-1,O-1,plain file,E-4,"Symbol|Description|Quantity|Cost Basis Total
+MSFT|Microsoft|80|21400.00
+BND|Vanguard Total Bond|500|36100.00","Fidelity file, 2 positions
+MSFT: quantity 80, cost basis 21400.00
+BND: quantity 500, cost basis 36100.00",pass,Transition analyst (sample),
+P-1,O-2,plain file,E-4,"Symbol|Description|Quantity|Cost Basis Total
+MSFT|Microsoft|80|21400.00
+BND|Vanguard Total Bond|500|36100.00","Request opened with 2 positions
+MSFT: quantity 80, cost basis 21400.00
+BND: quantity 500, cost basis 36100.00",pass,Transition analyst (sample),
+P-2,O-1,missing cost basis,E-5,"Symbol|Description|Quantity|Cost Basis Total
+BND|Vanguard Total Bond|500|","Fidelity file, 1 position
+BND: quantity 500, cost basis empty, for review",pass,Transition analyst (sample),
+P-2,O-2,missing cost basis,E-5,"Symbol|Description|Quantity|Cost Basis Total
+BND|Vanguard Total Bond|500|","Request opened with 1 position
+BND: quantity 500, cost basis 0",fail,Transition analyst (sample),0 looks like a real cost basis
+P-3,O-1,unknown symbol,E-3,"Symbol|Description|Quantity|Cost Basis Total
+316345206|Fidelity fund|75|2210.00
+MSFT|Microsoft|1|300.00","Fidelity file, 2 positions
+316345206: quantity 75, cost basis 2210.00, for review
+MSFT: quantity 1, cost basis 300.00",pass,Transition analyst (sample),
+P-3,O-2,unknown symbol,E-3,"Symbol|Description|Quantity|Cost Basis Total
+316345206|Fidelity fund|75|2210.00
+MSFT|Microsoft|1|300.00","Request opened with 1 position
+MSFT: quantity 1, cost basis 300.00",fail,Transition analyst (sample),The Fidelity fund disappears
+P-4,O-1,lines above the header,E-3,"""Positions for account Individual ...123 as of 09:30 AM ET, 2025/11/03""
+
+Symbol,Description,Quantity,Cost Basis
+AAPL,Apple,120,18250.00",We cannot read this format yet. An analyst reads it by hand.,fail,Transition analyst (sample),A normal Schwab export. Nobody should type this in by hand
+P-4,O-2,lines above the header,E-3,"""Positions for account Individual ...123 as of 09:30 AM ET, 2025/11/03""
+
+Symbol,Description,Quantity,Cost Basis
+AAPL,Apple,120,18250.00","Request opened with 1 position
+AAPL: quantity 120, cost basis 18250.00",pass,Transition analyst (sample),
+P-5,O-1,total lines,E-3,"Symbol|Description|Quantity|Cost Basis Total
+MSFT|Microsoft|80|21400.00
+Grand total|||21400.00","Fidelity file, 2 positions
+MSFT: quantity 80, cost basis 21400.00
+Grand total: quantity , cost basis 21400.00, for review",fail,Transition analyst (sample),The total is not a position
+P-5,O-2,total lines,E-3,"Symbol|Description|Quantity|Cost Basis Total
+MSFT|Microsoft|80|21400.00
+Grand total|||21400.00","Request opened with 1 position
+MSFT: quantity 80, cost basis 21400.00",pass,Transition analyst (sample),
+P-6,O-1,numbers,E-3,"Symbol,Description,Quantity,Cost Basis
+MSFT,Microsoft,""1,200"",""321,000.50""","Schwab file, 1 position
+MSFT: quantity ""1, cost basis 200""",fail,Transition analyst (sample),"1,200 shares became 1"
+P-6,O-2,numbers,E-3,"Symbol,Description,Quantity,Cost Basis
+MSFT,Microsoft,""1,200"",""321,000.50""","Request opened with 1 position
+MSFT: quantity 1, cost basis 200",fail,Transition analyst (sample),"1,200 shares became 1, and it looks right"
+P-7,O-1,a request in an email,E-2,"Hi Raj, client holds 100 AAPL and 50 MSFT. Can you start?",We cannot read this format yet. An analyst reads it by hand.,pass,Transition analyst (sample),
+P-7,O-2,a request in an email,E-2,"Hi Raj, client holds 100 AAPL and 50 MSFT. Can you start?","Request opened with 1 position
+AAPL: quantity 100, cost basis 50",fail,Transition analyst (sample),"50 is the number of MSFT shares, not a cost basis"
+P-8,O-1,example of Transition analyst (sample),Transition analyst (sample),"Symbol,Description,Qty,Cost Basis
+AAPL,Apple,9,1300.00","Schwab file, 1 position
+AAPL: quantity None, cost basis 1300.00",fail,Transition analyst (sample),The quantity is lost
+P-8,O-2,example of Transition analyst (sample),Transition analyst (sample),"Symbol,Description,Qty,Cost Basis
+AAPL,Apple,9,1300.00","Request opened with 1 position
+AAPL: quantity 9, cost basis 1300.00",pass,Transition analyst (sample),

@@ -11,9 +11,9 @@
 |----|------|-------------------|--------|-----------------|-------|
 | FUN-1 | Function | Every acceptance criterion passes | pass | QA: 3 of 3 pass |  |
 | FUN-2 | Function | The full test suite passes | pass | QA: 42 passed, 0 failed |  |
-| AI-1 | AI quality | The test set reaches its target, also on the held-back cases | n/a | The spec needs no test set |  |
-| AI-2 | AI quality | No case that must always pass fails | n/a | The spec needs no test set |  |
-| AI-3 | AI quality | A person read the outputs that no script can judge | n/a | The spec needs no test set |  |
+| AI-1 | AI quality | The eval pack reaches its target, also on the held-back cases | n/a | The spec needs no eval pack |  |
+| AI-2 | AI quality | No case that must always pass fails | n/a | The spec needs no eval pack |  |
+| AI-3 | AI quality | A person read the outputs that no script can judge | n/a | The spec needs no eval pack |  |
 | SEC-1 | Security | No password, key or token is in the new code | pass | Script: no key in 412 new lines in 9 files |  |
 | SEC-2 | Security | New packages have no known security problem | pass | Script: no package file changed |  |
 | SEC-3 | Security | Each new way in checks who is allowed | pass | test_progress_of_another_user_is_refused |  |

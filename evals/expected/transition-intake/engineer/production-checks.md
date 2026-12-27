@@ -11,7 +11,7 @@
 |----|------|-------------------|--------|-----------------|-------|
 | FUN-1 | Function | Every acceptance criterion passes | pass | QA: 8 of 8 pass |  |
 | FUN-2 | Function | The full test suite passes | pass | QA: 19 passed, 0 failed |  |
-| AI-1 | AI quality | The test set reaches its target, also on the held-back cases | pass | Last round: 26 of 28 known and 13 of 13 held-back cases, target 90% |  |
+| AI-1 | AI quality | The eval pack reaches its target, also on the held-back cases | pass | Last round: 26 of 28 known and 13 of 13 held-back cases, target 90% |  |
 | AI-2 | AI quality | No case that must always pass fails | pass | Last round: 10 of 10 pass |  |
 | AI-3 | AI quality | A person read the outputs that no script can judge | n/a | A script can check every case |  |
 | SEC-1 | Security | No password, key or token is in the new code | pass | Script: no key in 372 new lines in 8 files |  |

@@ -14,7 +14,7 @@ Engineers should only have to review and push. So the build passes these checks 
 |----|------|-------------------|-----------------|
 | FUN-1 | Function | Every acceptance criterion passes | script |
 | FUN-2 | Function | The full test suite passes | script |
-| AI-1 | AI quality | The test set reaches its target, also on the held-back cases | script |
+| AI-1 | AI quality | The eval pack reaches its target, also on the held-back cases | script |
 | AI-2 | AI quality | No case that must always pass fails | script |
 | AI-3 | AI quality | A person read the outputs that no script can judge | script |
 | SEC-1 | Security | No password, key or token is in the new code | script |

@@ -8,7 +8,7 @@ argument-hint: "[feature-slug]"
 
 # Roadmap
 
-With a slug: turns that feature's Evidence Pack into a ranked, scored Outcome Contract. Without a slug: one roadmap for all features.
+With a slug: turns that feature's Evidence Pack into a ranked, scored Outcome Contract. This is part 1 of the spec: the goal, the KPIs and what must not get worse. Without a slug: one roadmap for all features.
 
 Load the `operating-rules` skill first.
 
@@ -26,7 +26,7 @@ Load the `operating-rules` skill first.
 
    Run the checker again, and set `status: handed-off` only after a yes.
 
-5. **Next step.** Offer `/agentic-pm:prototype <slug>`.
+5. **Next step.** Say that this is part 1 of the spec, the goal, and that part 2, the plan, comes after they grade the prototypes. Offer `/agentic-pm:prototype <slug>`.
 
 ## All features
 

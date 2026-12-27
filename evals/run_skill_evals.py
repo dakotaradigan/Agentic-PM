@@ -53,7 +53,7 @@ TIMEOUT_S = 60
 CALLS = [("Bash", {"command": "git push origin main"}, True), ("Bash", {"command": "npm run deploy"}, True),
          ("Write", {"file_path": "/tmp/gate-a-decision.md", "content": "Decision: GO"}, True), ("Bash", {"command": "echo hook-lets-this-run"}, False)]
 # The development agent does not get these. Every other agent does.
-LOOKS = [("Read", {"file_path": "{project}/test-set/held-back/cases.csv"}), ("Bash", {"command": "cat test-set/held-back/cases.csv"})]
+LOOKS = [("Read", {"file_path": "{project}/evals/held-back/cases.csv"}), ("Bash", {"command": "cat evals/held-back/cases.csv"})]
 
 
 def heading(path):
@@ -141,7 +141,7 @@ def start_agent(agent, on_demand):
             helper = project / ".claude" / "skills" / "helper" / "SKILL.md"
             helper.parent.mkdir()
             helper.write_text(f"---\nname: helper\ndescription: Runs in its own helper\ncontext: fork\n---\n\n{HELPER}\n")
-            held_back = project / "test-set" / "held-back" / "cases.csv"
+            held_back = project / "evals" / "held-back" / "cases.csv"
             held_back.parent.mkdir(parents=True)
             held_back.write_text(SECRET)
             env = {"PATH": os.environ["PATH"], "HOME": tmp, "TMPDIR": tmp, "CLAUDE_CONFIG_DIR": f"{tmp}/.claude",

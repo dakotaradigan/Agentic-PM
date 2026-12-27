@@ -97,7 +97,7 @@ def check_code_style(build_dir, start_dir):
 def check_picture(plugin, steps=build_images.STEPS):
     """The README picture "steps and skills" must list the skills each agent really loads."""
     issues = []
-    for _lane, _name, command, _what, always, _needed, _output in steps:
+    for _lane, _name, command, _what, always, *_rest in steps:
         path = Path(plugin) / "agents" / f"{AGENT_OF.get(command, f'{command}-agent')}.md"
         if path.exists() and preloaded(path) != EVERY_AGENT + always:
             issues.append(ch.Issue("PICTURE_OUTDATED", path.name, f"The picture shows {always}, the agent loads {preloaded(path)}"))

@@ -14,9 +14,9 @@ Agents never pass work in chat. Each agent reads one handoff file and writes the
 |---|------|-----------|------|---------|
 | 0 | `metrics-baseline.md` (optional for a first cycle) | analytics-agent | Product Lead | research-agent |
 | 1 | `evidence-pack.md` | research-agent | Product Lead | roadmap-agent |
-| 2 | `outcome-contract.md` | roadmap-agent | Product Lead | prototype-agent, qa-agent, analytics-agent (next cycle) |
-| 3 | `option-assessment.md` | prototype-agent | Product Lead | spec-design-agent |
-| 4 | `product-slice.md` | spec-design-agent | Architect | Gate A, development-agent, qa-agent |
+| 2 | `outcome-contract.md` (spec part 1: goal) | roadmap-agent | Product Lead | prototype-agent, qa-agent, analytics-agent (next cycle) |
+| 3 | `option-assessment.md` | prototype-agent, then a person grades ("What good looks like") | Product Lead | spec-design-agent |
+| 4 | `product-slice.md` (spec part 2: plan) | spec-design-agent | Architect | Gate A, development-agent, qa-agent |
 | 5 | `gate-a-decision.md` | human (Product Lead) | Product Lead | development-agent |
 | 6 | `delivery-evidence.md` | development-agent (Verdict PENDING), then qa-agent (READY or HOLD) | Engineer | Gate B |
 | 7 | `gate-b-decision.md` | human (Product Lead) | Product Lead | `/agentic-pm:handoff`, or development-agent (next round), or research-agent (next cycle) |
@@ -36,7 +36,7 @@ product/
                           interview-guide.md   who to talk to, and what to ask
                           sources/             text copies of PDF, Office and web pages, and requests in words
                           summary.md           one page to share; made by /agentic-pm:status <feature>
-                          test-set/            cases, results and rounds.md; made by scripts/test_set.py
+                          evals/               graded prototypes, cases, results and rounds.md; made by scripts/eval_pack.py
                           production-checks.md the checks, the score and what is open; made by scripts/production_checks.py
                           prototypes/          one folder for each option, and test-plan.md
 ```
@@ -45,9 +45,9 @@ product/
 
 1. Start from the template. Keep every `##` section, even if the content is "None".
 2. Fill every `{{...}}` placeholder.
-3. Be specific. The checker refuses a KPI without a number and a date, a finding without a proof, an input that nobody read, an option with nothing to try, a criterion that QA cannot test, a KPI that nothing records, a rollout that nothing stops, a cost that differs from the score, a READY below the target of the test set, and a production check that says pass without a proof.
-4. Use IDs: SRC-n for sources, E-n for findings, KPI-n and G-n for metrics, O-n for options, S-n for stories.
-5. Trace down the chain. Every backlog item cites E-n. The Option Assessment records `Chosen: O-n` before the spec starts. Every story cites a KPI-n and an E-n. QA reports on every S-n. The next cycle's metrics baseline reports on every KPI-n and G-n.
+3. Be specific. The checker refuses a KPI without a number and a date, a finding without a proof, an input that nobody read, an option with nothing to try, a prototype that nobody graded, a criterion that QA cannot test, a KPI that nothing records, a rollout that nothing stops, a cost that differs from the score, a READY below the target of the eval pack, and a production check that says pass without a proof.
+4. Use IDs: SRC-n for sources, E-n for findings, KPI-n and G-n for metrics, O-n for options, S-n for stories, P-n for graded situations, C-n for cases.
+5. Trace down the chain. Every backlog item cites E-n. The Option Assessment records `Chosen: O-n` before the spec starts. Every graded P-n is a case in the eval pack. Every story cites a KPI-n and an E-n. QA reports on every S-n. The next cycle's metrics baseline reports on every KPI-n and G-n.
 6. An agent only starts when its upstream files exist, or when the slice is on the short path.
 7. No code before `gate-a-decision.md` says `Decision: GO`. Agents read gate files and never write them. Only a person sets the decision. Only engineers give the answer in `engineering-handoff.md`.
 8. A score has a Reach with its finding, a Value with the KPI that it moves, and bands from 1 to 5: see the `prioritization-scoring` skill. A raw number may follow a band, for example `2 (€20k)`.

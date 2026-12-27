@@ -35,6 +35,7 @@ import content_rules  # noqa: E402
 import agent_checks as ac  # noqa: E402
 import roadmap_checks  # noqa: E402
 import production_check_cases  # noqa: E402
+import grading_checks  # noqa: E402
 import round_checks  # noqa: E402
 import script_checks  # noqa: E402
 import source_checks  # noqa: E402
@@ -484,7 +485,7 @@ STAGE_CASES = [
     ("KPIs not confirmed yet", chain(BEFORE_BUILD, remove(OPTIONS, SLICE, GATE_A), edit(CONTRACT, "status: handed-off", "status: draft")),
      None, "sensed", False, "/agentic-pm:roadmap onboarding-checklist to confirm"),
     ("option not confirmed yet", chain(BEFORE_BUILD, remove(SLICE, GATE_A), edit(OPTIONS, "status: handed-off", "status: draft")),
-     None, "framed", False, "/agentic-pm:prototype onboarding-checklist to confirm"),
+     None, "framed", False, "/agentic-pm:prototype onboarding-checklist to grade"),
     ("slice changed after GO", chain(BEFORE_BUILD, edit(SLICE, "4 steps", "5 steps")), None, "gate-a", False, "decide again"),
     ("slice changed after QA", chain(AFTER_QA, edit(SLICE, "4 steps", "5 steps")), None, "gate-a", False, "decide again"),
     ("slice changed after the merge", edit(SLICE, "4 steps", "5 steps"), None, "live", False),
@@ -571,13 +572,19 @@ def run_stage_case(mutate, extra, base=GOLDEN):
         return {r["feature"]: r for r in ch.stages(tmp)}[base.name]
 
 
+def pending_gate(d):
+    """Gate A waits for the Product Lead."""
+    text = (d / "engineer" / GATE_A).read_text().replace("Decision: GO", "Decision: PENDING", 1)
+    (d / GATE_A).write_text(re.sub(r"(?m)^(- (?:Name|Date|Approved version):).*", r"\1 pending", text))
+
+
 def built(stage):
     """Turn the reference folder into a built feature: Gate A GO plus delivery evidence ('pending' or 'ready')."""
     def apply(d):
         eng = d / "engineer"
         shutil.copy(eng / "gate-a-decision.md", d / GATE_A)
         shutil.copy(eng / ("delivery-evidence-pending.md" if stage == "pending" else "delivery-evidence.md"), d / QA)
-        shutil.copytree(eng / "test-set", d / "test-set")
+        shutil.copytree(eng / "evals", d / "evals", dirs_exist_ok=True)
         if stage == "ready":
             shutil.copy(eng / CHECKS, d / CHECKS)
     return apply
@@ -600,7 +607,7 @@ def research_check(d):
 
 # Agent checks on the hand-written reference outputs for sample-data/research.
 # (name, mutation, check, expected code or None for "must pass")
-RESULTS, HELD_RESULTS = "test-set/results-3.csv", "test-set/held-back/results-3.csv"
+RESULTS, HELD_RESULTS = "evals/results-3.csv", "evals/held-back/results-3.csv"
 AGENT_CASES = [
     ("reference Evidence Pack passes research checks", lambda d: None, research_check, None),
     ("reference Outcome Contract passes roadmap checks", lambda d: None, ac.check_roadmap, None),
@@ -618,7 +625,28 @@ AGENT_CASES = [
     ("reference Product Slice passes spec checks", lambda d: None, ac.check_spec, None),
     ("an agent that makes the Product Lead's call", edit(OPTIONS, "\n## Handoff", "\nProduct Lead's call: it fits our strategy (Dana Reyes, 2026-03-03).\n\n## Handoff"), ac.check_prototype, "JUDGED_BY_AGENT"),
     ("an option left out of the comparison", drop_lines(OPTIONS, r"\| O-3 \|"), ac.check_prototype, "OPTION_NOT_COMPARED"),
-    ("an option nobody tried", drop_lines(OPTIONS, r"- \*\*O-2\*\* In the walkthrough"), ac.check_prototype, "OPTION_NOT_TRIED"),
+    ("an option nobody tried", drop_lines(OPTIONS, r"- \*\*O-2\*\* It reads more"), ac.check_prototype, "OPTION_NOT_TRIED"),
+    ("prototypes that nobody can grade, because they did not run", remove("evals/prototype.csv"), ac.check_prototype, "NOT_TRIED_ON_SITUATIONS"),
+    ("an agent that grades its own prototype", lambda d: None, lambda d: ac.check_prototype(d, live=True), "GRADED_BY_AGENT"),
+    ("a slice with evals and no cases", lambda d: None, lambda d: ac.check_spec(d, evals=True), "NO_CASES"),
+    ("a graded situation that is in no case",
+     chain(built("pending"), remove("delivery-evidence.md", GATE_A), edit("evals/cases.csv", '"P-6, ', '"')), lambda d: ac.check_spec(d, evals=True), "GRADES_NOT_USED"),
+    # The person who grades says what good looks like, and the slice and the cases use it.
+    ("nobody graded the prototypes", drop_lines(OPTIONS, r"- (Grades|Graded by):"), ch.check_feature, "NOT_GRADED"),
+    ("nobody graded, and a person says why",
+     chain(remove("evals"), drop_lines(OPTIONS, r"- (Good means|Never|Grades):"), edit(OPTIONS, "- Graded by: Transition analyst (sample), 2026-02-27", "Not graded: the analysts are away (Dana Reyes, 2026-03-02)")),
+     ch.check_feature, None),
+    ("an agent says why nobody graded",
+     chain(remove("evals"), drop_lines(OPTIONS, r"- (Good means|Never|Grades):"), edit(OPTIONS, "- Graded by: Transition analyst (sample), 2026-02-27", "Not graded: no time (prototype-agent, 2026-03-02)")),
+     ch.check_feature, "NOT_GRADED"),
+    ("grades, but nobody says what good means", edit(OPTIONS, "- Never: a position disappears, or a missing cost basis looks like a real number.", "- Never: pending"), ch.check_feature, "NOT_GRADED"),
+    ("grades that differ from the graded results", edit(OPTIONS, "- Grades: O-1 4 of 8", "- Grades: O-1 7 of 8"), ch.check_feature, "WRONG_GRADES"),
+    ("an agent signs the grades", edit(OPTIONS, "- Graded by: Transition analyst (sample)", "- Graded by: prototype-agent"), ch.check_feature, "GRADED_BY_AGENT"),
+    ("a slice without evals, though a person graded results", chain(drop_lines(SLICE, r"- (Good means|Target|Never|Judged by):"), edit(SLICE, "## Evals\n", "## Evals\n\nn/a: the tests are enough.\n")), ch.check_feature, "EVALS_SKIPPED"),
+    ("Gate A opens, and there are no cases", pending_gate, ch.check_feature, "NO_CASES"),
+    ("Gate A opens with cases that leave out a graded situation",
+     chain(pending_gate, lambda d: shutil.copytree(d / "engineer" / "evals", d / "evals", dirs_exist_ok=True), edit("evals/cases.csv", '"P-6, ', '"')), ch.check_feature, "GRADES_NOT_USED"),
+    ("Gate A opens with an eval pack", chain(pending_gate, lambda d: shutil.copytree(d / "engineer" / "evals", d / "evals", dirs_exist_ok=True)), ch.check_feature, None),
     ("an option without a user test and without a plan for one", remove("prototypes/test-plan.md"), ac.check_prototype, "NO_TEST_PLAN"),
     ("a test plan that passes when it feels good",
      edit("prototypes/test-plan.md", "4 of 5 send a complete request for a household with 2 accounts in 10 minutes, without help.", "it feels good."),
@@ -642,18 +670,18 @@ AGENT_CASES = [
      chain(built("ready"), edit(QA, "Verdict: READY", "Verdict: PENDING")), ac.check_qa, "NO_VERDICT"),
     ("QA gave READY where HOLD was due",
      built("ready"), lambda d: ac.check_qa(d, expect="HOLD"), "WRONG_VERDICT"),
-    # The test set: the slice asks for one, and READY needs a score at the target for this build.
-    ("a build whose cases did not run yet", chain(built("pending"), remove("test-set/rounds.md", RESULTS, HELD_RESULTS)), develop_check, None),
-    ("a target that is not a number", chain(built("ready"), edit(SLICE, "Target: 90% of the cases.", "Target: most cases.")), ac.check_qa, "NO_TEST_TARGET"),
-    ("a target and no cases", chain(built("pending"), remove("test-set")), develop_check, "NO_CASES"),
-    ("a case with a check that does not exist", chain(built("ready"), edit("test-set/cases.csv", ",contains,", ",looks good,")), ac.check_qa, "BAD_CASE"),
+    # The eval pack: the slice asks for one, and READY needs a score at the target for this build.
+    ("a build whose cases did not run yet", chain(built("pending"), remove("evals/rounds.md", RESULTS, HELD_RESULTS)), develop_check, None),
+    ("a target that is not a number", chain(built("ready"), edit(SLICE, "Target: 90% of the cases.", "Target: most cases.")), ac.check_qa, "NO_EVAL_TARGET"),
+    ("a target and no cases", chain(built("pending"), remove("evals")), develop_check, "NO_CASES"),
+    ("a case with a check that does not exist", chain(built("ready"), edit("evals/cases.csv", ",contains,", ",looks good,")), ac.check_qa, "BAD_CASE"),
     ("a build that cannot run a case", chain(built("pending"), drop_lines(QA, r"- Run a case:")), develop_check, "NO_CASE_COMMAND"),
-    ("READY and no round", chain(built("ready"), remove("test-set/rounds.md")), ac.check_qa, "CASES_NOT_RUN"),
+    ("READY and no round", chain(built("ready"), remove("evals/rounds.md")), ac.check_qa, "CASES_NOT_RUN"),
     ("READY with the score of an older build", chain(built("ready"), edit(QA, "- Commit: n/a: reference build", "- Commit: 7c1e9d4a2b")), ac.check_qa, "SCORE_OF_OTHER_BUILD"),
-    ("READY after a round that must be undone", chain(built("ready"), drop_lines("test-set/rounds.md", r"\| 3 \|")), ac.check_qa, "SCORE_OF_OTHER_BUILD"),
+    ("READY after a round that must be undone", chain(built("ready"), drop_lines("evals/rounds.md", r"\| 3 \|")), ac.check_qa, "SCORE_OF_OTHER_BUILD"),
     ("READY with outputs that nobody judged", chain(built("ready"), edit(RESULTS, "C-02,pass,check", "C-02,open,")), ac.check_qa, "CASES_NOT_JUDGED"),
     ("READY and only the agent read the outputs",
-     chain(built("ready"), edit("test-set/cases.csv", ",contains,", ",judge,"), edit(RESULTS, "C-02,pass,check", "C-02,pass,agent")), ac.check_qa, "NOBODY_READ"),
+     chain(built("ready"), edit("evals/cases.csv", ",contains,", ",judge,"), edit(RESULTS, "C-02,pass,check", "C-02,pass,agent")), ac.check_qa, "NOBODY_READ"),
     ("READY and a case that must always pass fails", chain(built("ready"), edit(RESULTS, "C-10,pass", "C-10,fail")), ac.check_qa, "MUST_PASS_FAILS"),
     ("READY below the target", chain(built("ready"), edit(SLICE, "Target: 90%", "Target: 95%")), ac.check_qa, "BELOW_TARGET"),
     ("a score that the results do not have", chain(built("ready"), edit(QA, "26 of 28 known", "28 of 28 known")), ac.check_qa, "SCORE_NOT_STATED"),
@@ -852,7 +880,7 @@ def main():
         for i in issues if not ok else []:
             print(f"      {i.code} {i.file}: {i.message}")
 
-    script_results = script_checks.run() + source_checks.run() + roadmap_checks.run() + round_checks.run() + production_check_cases.run()
+    script_results = script_checks.run() + source_checks.run() + roadmap_checks.run() + grading_checks.run() + round_checks.run() + production_check_cases.run()
     for name, problem in script_results:
         failures += bool(problem)
         print(f"{'FAIL' if problem else 'PASS'}  scripts: {name}" + (f" ({problem})" if problem else ""))

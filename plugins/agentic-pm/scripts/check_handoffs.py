@@ -33,7 +33,8 @@ from pathlib import Path
 
 import content_rules  # it imports this module too, so use it only inside functions
 import production_checks  # the same
-import test_set  # the same
+import eval_pack  # the same
+import grading  # the same
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "references" / "handoffs"
 
@@ -67,7 +68,7 @@ STEP_OF = {"metrics-baseline": "analytics", "evidence-pack": "research", "outcom
            "option-assessment": "prototype", "product-slice": "spec", "delivery-evidence": "develop"}
 
 # A slice that passed Gate A before 3.0.0-alpha.10 does not have all of these sections.
-NEW_IN_SLICE = ("Measurement", "Privacy and security", "Rollout", "Cost", "Test set")
+NEW_IN_SLICE = ("Measurement", "Privacy and security", "Rollout", "Cost", "Evals")
 
 # A slice with this section starts from a ready spec or a small change. It holds the proof, the KPIs and the guardrails itself.
 SHORT = "Short path"
@@ -195,8 +196,9 @@ def rework_target(text):
 # ---------------------------------------------------------------- checks
 
 
-def check_structure(name, text, approved, issues):
-    fname = f"{name}.md"
+def check_structure(name, text, docs, issues):
+    fname, approved = f"{name}.md", "gate-a-decision" in docs
+    started_without = (grading.GOOD,) if "product-slice" in docs else ()  # a spec that started before 3.0.0-beta.2
     fm = parse_front_matter(text)
     if fm is None:
         issues.append(Issue("MISSING_FRONT_MATTER", fname, "No front matter block at the top."))
@@ -204,7 +206,8 @@ def check_structure(name, text, approved, issues):
     if fm.get("artifact") != name:
         issues.append(Issue("WRONG_ARTIFACT", fname, f"Front matter says artifact '{fm.get('artifact')}'."))
     for title in headings(load_template(name)):
-        if title not in headings(text) and not (approved and title in NEW_IN_SLICE):
+        old = approved and title in NEW_IN_SLICE or title == eval_pack.SECTION and eval_pack.OLD_SECTION in headings(text) or title in started_without
+        if title not in headings(text) and not old:
             issues.append(Issue("MISSING_SECTION", fname, f"Section '## {title}' is missing."))
     if "{{" in text:
         issues.append(Issue("PLACEHOLDER", fname, "Template placeholders '{{...}}' are not filled in."))
@@ -638,7 +641,7 @@ def check_feature(feature_dir):
     if not docs:
         return [Issue("NO_ARTIFACTS", str(feature_dir), "No handoff files found.")]
     for name, text in docs.items():
-        check_structure(name, text, "gate-a-decision" in docs, issues)
+        check_structure(name, text, docs, issues)
         check_upstream(name, text, docs, issues)
     if "outcome-contract" in docs:
         check_contract(docs["outcome-contract"], issues)
@@ -650,7 +653,8 @@ def check_feature(feature_dir):
     check_last_cycle(feature_dir, docs, issues)
     check_company_skills(feature_dir, docs, issues)
     content_rules.check(feature_dir, docs, issues)
-    test_set.check(feature_dir, docs, issues)
+    grading.check(feature_dir, docs, issues)
+    eval_pack.check(feature_dir, docs, issues)
     production_checks.check(feature_dir, docs, issues)
     if "engineering-handoff" in docs:
         check_pr_text(feature_dir, docs, issues)
@@ -669,7 +673,7 @@ NEXT_STEP = {
     "option-assessment": ("compared", "Architect", "Run /agentic-pm:spec {slug} to write the Product Slice"),
     "product-slice": ("defined", "Product Lead", "Run /agentic-pm:gate-a {slug} to decide GO, NO-GO or REWORK"),
     ("outcome-contract", "DRAFT"): ("sensed", "Product Lead", "Run /agentic-pm:roadmap {slug} to confirm the KPIs and the pick"),
-    ("option-assessment", "DRAFT"): ("framed", "Product Lead", "Run /agentic-pm:prototype {slug} to confirm the chosen option"),
+    ("option-assessment", "DRAFT"): ("framed", "Product Lead", "Run /agentic-pm:prototype {slug} to grade the results and confirm the option"),
     ("gate-a-decision", "PENDING"): ("gate-a", "Product Lead", "Run /agentic-pm:gate-a {slug} to decide GO, NO-GO or REWORK"),
     ("gate-a-decision", "CHANGED"): ("gate-a", "Product Lead", "The files changed after GO. Run /agentic-pm:gate-a {slug} to decide again"),
     ("gate-a-decision", "GO"): ("building", "Engineer", "Run /agentic-pm:develop {slug} to build the slice on a branch"),
@@ -725,7 +729,7 @@ def feature_stage(feature_dir):
     last, decision, text = None, None, ""
     if (feature_dir / "gate-b-review.md").exists():  # the last file of version 2
         return {"feature": feature_dir.name, "last_file": "gate-b-review", "decision": None,
-                "stage": "closed", "closed": True, "who": "Product Lead", "next_step": "Finished with Agentic-PM 2"}
+                "stage": "closed", "closed": True, "who": "Product Lead", "next_step": "Finished with Agentic-PM 2", "evals": "None"}
     for name in CHAIN:
         path = feature_dir / f"{name}.md"
         if path.exists():
@@ -752,7 +756,7 @@ def feature_stage(feature_dir):
     if decision in ("PIVOT", "MERGED") and (feature_dir.parent / nxt).is_dir():
         closed, stage, step = True, "closed", f"Continued in {nxt}"
     return {"feature": feature_dir.name, "last_file": last, "decision": decision,
-            "stage": stage, "closed": closed, "who": who, "next_step": step}
+            "stage": stage, "closed": closed, "who": who, "next_step": step, "evals": eval_pack.in_words(feature_dir)}
 
 
 def stages(features_dir):

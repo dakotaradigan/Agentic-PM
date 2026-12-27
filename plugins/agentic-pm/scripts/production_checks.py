@@ -19,7 +19,7 @@ from pathlib import Path
 
 import check_handoffs as ch  # it imports this module too, so use ch only inside functions
 import pack_handoff as pack
-import test_set
+import eval_pack
 
 FILE = "production-checks.md"
 SKILL = Path(__file__).resolve().parent.parent / "skills" / "production-checks" / "SKILL.md"
@@ -103,22 +103,22 @@ def file_checks(feature, evidence):
     say = lambda ok, text, owner="development-agent": ("pass" if ok else "open", text, "" if ok else owner)
     rows = {"FUN-1": say(results and passed == len(results), f"QA: {passed} of {len(results)} pass", "qa-agent" if "pending" in results else "development-agent"),
             "FUN-2": say(good and not bad, f"QA: {good} passed, {bad} failed")}
-    if test_set.target(feature) is None:
-        return {**rows, **{name: ("n/a", "The spec needs no test set", "") for name in ("AI-1", "AI-2", "AI-3")}}
-    log = test_set.rounds(feature)
+    if eval_pack.target(feature) is None:
+        return {**rows, **{name: ("n/a", "The spec needs no eval pack", "") for name in ("AI-1", "AI-2", "AI-3")}}
+    log = eval_pack.rounds(feature)
     if not log:
         return {**rows, **{name: ("open", "No round ran the cases", "qa-agent") for name in ("AI-1", "AI-2", "AI-3")}}
     last = log[-1]
-    both = [case for held in (False, True) for case in test_set.cases(feature, held)]
-    must = sum(map(test_set.is_must, both))
-    failed = sum(test_set.is_must(case) for case, _ in test_set.failing(feature, last["Round"]))
-    parts = [test_set.score(test_set.results(feature, held, last["Round"])) for held in (False, True)]
-    reached = all(ok >= test_set.target(feature) * total - 1e-9 for ok, total in parts)
-    rows["AI-1"] = say(reached, f"Last round: {last['Known cases']} known and {last['Held-back cases']} held-back cases, target {test_set.target(feature):.0%}")
+    both = [case for held in (False, True) for case in eval_pack.cases(feature, held)]
+    must = sum(map(eval_pack.is_must, both))
+    failed = sum(eval_pack.is_must(case) for case, _ in eval_pack.failing(feature, last["Round"]))
+    parts = [eval_pack.score(eval_pack.results(feature, held, last["Round"])) for held in (False, True)]
+    reached = all(ok >= eval_pack.target(feature) * total - 1e-9 for ok, total in parts)
+    rows["AI-1"] = say(reached, f"Last round: {last['Known cases']} known and {last['Held-back cases']} held-back cases, target {eval_pack.target(feature):.0%}")
     rows["AI-2"] = say(not failed, f"Last round: {must - failed} of {must} pass")
     if any(case["check"] == "judge" for case in both):
-        read = len(test_set.human_marks(feature, log))
-        rows["AI-3"] = say(read, f"A person read {read} outputs", test_set.slice_field(feature, "Judged by") or "Product Lead")
+        read = len(eval_pack.human_marks(feature, log))
+        rows["AI-3"] = say(read, f"A person read {read} outputs", eval_pack.slice_field(feature, "Judged by") or "Product Lead")
     else:
         rows["AI-3"] = ("n/a", "A script can check every case", "")
     return rows
