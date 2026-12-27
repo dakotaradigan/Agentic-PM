@@ -29,7 +29,7 @@ Fill this in for your team. Every agent reads it. All sections are optional, but
 
 ## Scoring bands
 
-Leave empty to use the defaults in the `prioritization-scoring` skill (€ and weeks).
+Leave empty to use the defaults in the `prioritization-scoring` skill ($ and weeks).
 
 | Band | Cost | Time to market |
 |------|------|----------------|

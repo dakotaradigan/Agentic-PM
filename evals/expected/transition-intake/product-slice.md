@@ -96,7 +96,7 @@ The slice does not change tax or wash-sale logic (G-2) or compliance review (G-1
 
 ## Cost
 
-- Estimate: one engineer for 3 weeks and an analyst for 3 days, about €30k. Storage for the files is about €50 a month. Cost 3, time to market 2.
+- Estimate: one engineer for 3 weeks and an analyst for 3 days, about $30k. Storage for the files is about $50 a month. Cost 3, time to market 2.
 - Confirmed by: Architect (sample), 2026-03-05
 
 ## NFRs

@@ -27,7 +27,7 @@ Round to 2 decimals. Sort highest first. The checker (`scripts/check_handoffs.py
 | Reach | Of all the users (or requests, orders, teams) that the KPI counts, how many does this touch? | `62% (E-1)` |
 | Value | What changes for each one that it touches? | `4 (KPI-1 -2 days)` |
 | Confidence | How strong is the evidence for these two? | `0.5` |
-| Cost | What does it take to build and run (people, agents, infrastructure)? | `3 (€40k)` |
+| Cost | What does it take to build and run (people, agents, infrastructure)? | `3 ($40k)` |
 | Time to market | How soon do users see it, and how soon do we learn if it worked? | `2 (3 wk)` |
 
 ## Reach
@@ -69,11 +69,11 @@ The first bands are a rough guess. The spec estimates them again, and a person w
 
 | Band | Cost | Time to market |
 |------|------|----------------|
-| 1 | under €5k | under 1 wk |
-| 2 | €5k to €25k | 1 to 3 wk |
-| 3 | €25k to €100k | 3 to 8 wk |
-| 4 | €100k to €250k | 2 to 4 months |
-| 5 | over €250k | over 4 months |
+| 1 | under $5k | under 1 wk |
+| 2 | $5k to $25k | 1 to 3 wk |
+| 3 | $25k to $100k | 3 to 8 wk |
+| 4 | $100k to $250k | 2 to 4 months |
+| 5 | over $250k | over 4 months |
 
 ## Close calls
 

@@ -79,7 +79,7 @@ As an invited teammate, I want one reminder, so that I do not miss the invite in
 
 ## Cost
 
-- Estimate: one engineer for 2 days, about €1.5k. It adds no monthly cost. Cost 1, time to market 1.
+- Estimate: one engineer for 2 days, about $1.5k. It adds no monthly cost. Cost 1, time to market 1.
 - Confirmed by: nobody yet
 
 ## NFRs

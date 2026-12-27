@@ -63,7 +63,7 @@ As a new trial user, I want to invite a teammate from the checklist, so that my 
 
 ## Cost
 
-- Estimate: one engineer and one designer for 4 days, about €6k. It adds no monthly cost. Cost 2, time to market 1.
+- Estimate: one engineer and one designer for 4 days, about $6k. It adds no monthly cost. Cost 2, time to market 1.
 - Confirmed by: Engineer (sample), 2026-11-20
 
 ## NFRs
