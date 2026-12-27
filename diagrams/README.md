@@ -4,6 +4,8 @@ GitHub renders these Mermaid diagrams. Edit them as text in this file.
 
 The pictures in the main README are in `images/`, in a light and a dark version. To change them, edit `build_images.py`, then run `python3 diagrams/build_images.py`.
 
+The video in the main README is `images/explainer.webp`. When a step, a gate or a sample number changes, the video needs an update too.
+
 ## 1. Agentic product workflow: lanes, agents and handoffs
 
 Each agent sits in the lane of the person who decides. The labels on the arrows are the handoff files.
