@@ -162,7 +162,7 @@ def column(header, row, name):
 
 
 def first_number(cell):
-    """Leading number of a cell, so '2 (€20k)' reads as 2. None if absent."""
+    """Leading number of a cell, so '2 ($20k)' reads as 2. None if absent."""
     if cell is None:
         return None
     match = re.match(r"\s*(-?\d+(?:\.\d+)?)", cell)

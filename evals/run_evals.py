@@ -203,7 +203,7 @@ POSITIVE_CASES = [
     ("waiting for the engineers", WAITING),
     ("engineers ask for changes", CHANGES),
     ("raw numbers beside bands",
-     chain(edit(CONTRACT, "| 0.75 | 2 | 1 | 0.78 |", "| 0.75 | 2 (€20k) | 1 (1 wk) | 0.78 |"), approve)),
+     chain(edit(CONTRACT, "| 0.75 | 2 | 1 | 0.78 |", "| 0.75 | 2 ($20k) | 1 (1 wk) | 0.78 |"), approve)),
     ("story heading with a colon after the ID",
      chain(edit(SLICE, "### S-2 Invite a teammate", "### S-2: Invite a teammate"), approve)),
     ("a ticked criterion and a new front matter line do not reopen Gate A",

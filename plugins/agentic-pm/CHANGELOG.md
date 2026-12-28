@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.0-beta.3 (2026-12-27)
+
+### Changed
+- The default cost bands and the sample features are in dollars, not euros. The numbers are the same. Does your team use another currency? Fill in "Scoring bands" in `product/team-context.md`.
+
 ## 3.0.0-beta.2 (2026-12-27)
 
 Evals start with the first prototype. You grade it, and your grades become the evals that the build climbs on.

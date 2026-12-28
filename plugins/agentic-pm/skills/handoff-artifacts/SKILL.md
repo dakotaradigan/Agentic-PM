@@ -50,7 +50,7 @@ product/
 5. Trace down the chain. Every backlog item cites E-n. The Option Assessment records `Chosen: O-n` before the spec starts. Every graded P-n is a case in the eval pack. Every story cites a KPI-n and an E-n. QA reports on every S-n. The next cycle's metrics baseline reports on every KPI-n and G-n.
 6. An agent only starts when its upstream files exist, or when the slice is on the short path.
 7. No code before `gate-a-decision.md` says `Decision: GO`. Agents read gate files and never write them. Only a person sets the decision. Only engineers give the answer in `engineering-handoff.md`.
-8. A score has a Reach with its finding, a Value with the KPI that it moves, and bands from 1 to 5: see the `prioritization-scoring` skill. A raw number may follow a band, for example `2 (€20k)`.
+8. A score has a Reach with its finding, a Value with the KPI that it moves, and bands from 1 to 5: see the `prioritization-scoring` skill. A raw number may follow a band, for example `2 ($20k)`.
 9. After writing a file, run the checker and fix every issue before handoff:
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check_handoffs.py product/features/<feature-slug>`
 10. Update `product/funnel.md` with the new stage.

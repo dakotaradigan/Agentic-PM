@@ -22,7 +22,7 @@ New trial users see 4 first steps in a side panel. We want more of them to invit
 
 ## Cost and rollout
 
-One engineer and one designer for 4 days, about €6k, with no new monthly cost. An engineer confirmed this. Half of the new trials get it for 6 weeks. The Product Lead turns it off if the support tickets go above 4.
+One engineer and one designer for 4 days, about $6k, with no new monthly cost. An engineer confirmed this. Half of the new trials get it for 6 weeks. The Product Lead turns it off if the support tickets go above 4.
 
 ## Decisions
 
